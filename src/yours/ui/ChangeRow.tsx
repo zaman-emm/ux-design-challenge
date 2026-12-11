@@ -131,7 +131,7 @@ export function ChangeRow(props: RowProps) {
           {view.type === 'page' && <PageDetail {...props} view={view} />}
           {view.type === 'delete' && <DeleteDetail {...props} view={view} />}
           <div className="mt-3 flex justify-end">
-            <CopyButton text={beforeAfterText(view, decisions, timezone)} label="Copy the before and after, to send to faculty" />
+            <CopyButton text={beforeAfterText(view, decisions, timezone)} label="Copy before and after for faculty" />
           </div>
         </div>
       )}
@@ -208,7 +208,7 @@ function RowFlags({ view, all, decisions, timezone, sourceOn }: RowProps) {
 function Asked({ clause }: { clause: string }) {
   return (
     <figure className="mb-3 border-l-2 border-primary-300 pl-3">
-      <figcaption className="text-[11px] font-semibold tracking-wide text-primary-700 uppercase">You asked</figcaption>
+      <figcaption className="text-xs font-medium text-primary-700">You asked</figcaption>
       <blockquote className="text-[13px] text-neutral-600 italic">“{clause}”</blockquote>
     </figure>
   );
@@ -220,11 +220,11 @@ function SettingsDetail({ view, all, decisions, timezone, onKeepHunk, onPick, so
   return (
     <div className="space-y-3">
       <table className="w-full overflow-hidden rounded-lg text-[13px] ring-1 ring-border">
-        <thead className="bg-muted/50 text-left text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">
+        <thead className="bg-muted/50 text-left text-xs text-muted-foreground">
           <tr>
-            <th scope="col" className="w-28 px-3 py-1.5 font-semibold">Setting</th>
-            <th scope="col" className="px-3 py-1.5 font-semibold">Now</th>
-            <th scope="col" className="px-3 py-1.5 font-semibold">{rejected ? 'Stays' : 'After you save'}</th>
+            <th scope="col" className="w-28 px-3 py-1.5 font-medium">Setting</th>
+            <th scope="col" className="px-3 py-1.5 font-medium">Now</th>
+            <th scope="col" className="px-3 py-1.5 font-medium">{rejected ? 'Stays' : 'After you save'}</th>
           </tr>
         </thead>
         <tbody>
@@ -355,7 +355,7 @@ function Sentences({
   return (
     <div className="overflow-hidden rounded-lg ring-1 ring-border">
       {heading && (
-        <p className="bg-muted/50 px-3 py-1.5 text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">{heading}</p>
+        <p className="bg-muted/50 px-3 py-1.5 text-xs font-medium text-muted-foreground">{heading}</p>
       )}
       <ul className="divide-y bg-white">
         {view.hunks.map((h) => (
@@ -481,7 +481,7 @@ function DeleteDetail({ view }: RowProps & { view: DeleteView }) {
   return (
     <div className="space-y-2">
       <div className="overflow-hidden rounded-lg bg-white ring-1 ring-red-200">
-        <p className="border-b border-red-100 bg-red-50/60 px-3 py-1.5 text-[11px] font-semibold tracking-wide text-red-800 uppercase">
+        <p className="border-b border-red-100 bg-red-50/60 px-3 py-1.5 text-xs font-medium text-red-800">
           Deleted with the module
         </p>
         <ul className="divide-y divide-red-50">

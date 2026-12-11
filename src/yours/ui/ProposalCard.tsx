@@ -81,8 +81,8 @@ export function ProposalCard(p: Props) {
       <footer className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t bg-muted/40 px-4 py-3">
         <div className="min-w-0 flex-1 basis-96 text-xs leading-relaxed text-neutral-600">
           <p>
-            <span className="font-semibold text-neutral-900">Saving keeps these in Bevel.</span> Nothing goes to Canvas or
-            students until you send {courseCode} to Canvas, which is a separate step.
+            <span className="font-semibold text-neutral-900">Saving keeps these in Bevel.</span> Students see nothing until
+            you send {courseCode} to Canvas, a separate step.
           </p>
           <p>{afterSaveLine(t)}</p>
           {off.map((m) => {

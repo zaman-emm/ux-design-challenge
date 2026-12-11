@@ -1,4 +1,4 @@
-import { Check, Clock, HelpCircle, X } from 'lucide-react';
+import { Check, Clock, Copy, HelpCircle, X } from 'lucide-react';
 import { type KeyboardEvent, type ReactNode, useState } from 'react';
 import { cn } from '@/lib/cn';
 import type { Choice } from '../model/review';
@@ -246,7 +246,7 @@ export function CopyButton({ text, label, className }: { text: string; label: st
       }}
       className={cn('bv-press inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground', className)}
     >
-      {done ? <Check className="h-3.5 w-3.5 text-emerald-600" aria-hidden /> : null}
+      {done ? <Check className="h-3.5 w-3.5 text-emerald-600" aria-hidden /> : <Copy className="h-3.5 w-3.5" aria-hidden />}
       {done ? 'Copied' : label}
     </button>
   );
