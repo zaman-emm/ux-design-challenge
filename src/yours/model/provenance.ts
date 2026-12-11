@@ -114,7 +114,7 @@ export function interpretations(turn: AgentTurn): Interpretation[] {
       field: 'due_at',
       quote: 'due that Wednesday',
       why: 'the Wednesday before Lab Report 1’s new due date',
-      alternatives: [{ value: weekBefore, why: 'Week 3’s own Wednesday, before Lab Report 1 moved' }],
+      alternatives: [{ value: weekBefore, why: 'the Wednesday of Lab Report 1’s original due week' }],
     });
   }
   return out;

@@ -7,6 +7,7 @@ import {
   Eye,
   FileText,
   Link2,
+  Check,
   ListChecks,
   MessagesSquare,
   ShieldCheck,
@@ -119,14 +120,6 @@ export function ChangeRow(props: RowProps) {
 
       {open && (
         <div id={`${uid}-detail`} className="bv-reveal pr-4 pb-4 pl-[3.75rem]">
-          {decisions.armed[view.id] && openChecks(view, decisions).length > 0 && (
-            <Note tone="amber" Icon={ListChecks} label="Before I approve this, check below:" className="mb-3">
-              {openChecks(view, decisions)
-                .map((r) => r.charAt(0).toUpperCase() + r.slice(1))
-                .join('. ')}
-              . It’s approved as soon as you answer.
-            </Note>
-          )}
           {view.clause && <Asked clause={view.clause} />}
           {view.type === 'settings' && <SettingsDetail {...props} view={view} />}
           {view.type === 'page' && <PageDetail {...props} view={view} />}
@@ -199,7 +192,9 @@ function RowFlags({ view, all, decisions, timezone, sourceOn }: RowProps) {
   return (
     <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
       {undecided && view.type !== 'delete' && needsALook(view, decisions).length > 0 && (
-        <span className="text-xs font-medium text-amber-800">Waiting on you:</span>
+        <span className="text-xs font-medium text-amber-800">
+          {decisions.armed[view.id] ? 'Answer this and I’ll approve it:' : 'Waiting on you:'}
+        </span>
       )}
       {flags}
     </div>
@@ -328,16 +323,26 @@ function Interpretation({
   if (!note) return null;
   const agentValue = view.change.fieldChanges.find((f) => f.field === note.field)?.to as string;
   const confirmed = note.field in (decisions.picks[view.id] ?? {});
+  const approved = decisions.choice[view.id] === 'approve';
+  const armed = !!decisions.armed[view.id];
   const picked = (decisions.picks[view.id]?.[note.field] as string | undefined) ?? agentValue;
   const options = [{ value: agentValue, why: note.why, mine: true }, ...note.alternatives.map((a) => ({ ...a, mine: false }))];
   return (
     <Note
       tone={confirmed ? 'slate' : 'amber'}
       Icon={CalendarClock}
-      label={confirmed ? `You confirmed the due date: ${formatDue(picked, timezone)}` : `I had to guess what “${note.quote}” means`}
+      label={
+        !confirmed
+          ? `I had to guess what “${note.quote}” means`
+          : picked === agentValue
+            ? `You confirmed my guess: ${formatDue(picked, timezone)}${approved ? ', approved' : ''}`
+            : `You picked ${formatDue(picked, timezone)}${approved ? ', approved' : ''}. My guess was ${formatDayLong(agentValue, timezone)}.`
+      }
     >
       <p>
-        I went with {formatDayLong(agentValue, timezone)}, {note.why}. {confirmed ? 'You can still change it:' : 'Pick the one the professor meant:'}
+        {confirmed
+          ? 'You can still change it:'
+          : `I went with ${formatDayLong(agentValue, timezone)}, ${note.why}. ${armed ? 'Pick the one the professor meant and I’ll approve this:' : 'Pick the one the professor meant:'}`}
       </p>
       <div
         className="mt-2 flex flex-wrap gap-2"
@@ -364,11 +369,14 @@ function Interpretation({
             className={cn(
               'bv-press rounded-lg border px-2.5 py-1.5 text-left focus-visible:outline-2 focus-visible:outline-primary-500',
               confirmed && picked === o.value
-                ? 'border-neutral-800 bg-white ring-1 ring-neutral-800'
+                ? 'border-primary-600 bg-primary-50 ring-1 ring-primary-600'
                 : 'border-amber-300 bg-white hover:border-amber-500',
             )}
           >
-            <span className="block text-[13px] font-medium text-neutral-900">{formatDue(o.value, timezone)}</span>
+            <span className="flex items-center gap-1.5 text-[13px] font-medium text-neutral-900">
+              {confirmed && picked === o.value && <Check className="h-3.5 w-3.5 text-primary-700" aria-hidden />}
+              {formatDue(o.value, timezone)}
+            </span>
             <span className="block text-[11px] text-neutral-600">
               {o.mine ? 'My guess: ' : ''}
               {o.why}

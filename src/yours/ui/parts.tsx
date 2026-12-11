@@ -113,7 +113,7 @@ export function DecisionControl({
             ) : (
               <o.Icon className="h-3.5 w-3.5" aria-hidden />
             )}
-            {o.id === 'approve' && waiting > 0 && !on ? `${o.label} · ${waiting} left` : o.label}
+            {o.id === 'approve' && waiting > 0 && !on ? `${o.label} · ${waiting} ${waiting === 1 ? 'check' : 'checks'} left` : o.label}
           </button>
         );
       })}
