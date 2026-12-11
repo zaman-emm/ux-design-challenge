@@ -102,14 +102,18 @@ export function DecisionControl({
             className={cn(
               'bv-press inline-flex h-7 items-center gap-1 rounded-md px-2.5 text-xs font-medium whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary-500',
               !on && 'text-neutral-600 hover:text-foreground',
-              !on && o.id === 'approve' && waiting > 0 && 'bg-white text-primary-800 outline-1 outline-primary-400 outline-dashed',
+              !on && o.id === 'approve' && waiting > 0 && 'bg-primary-50 text-primary-800 ring-1 ring-primary-200',
               on && o.id === 'approve' && (danger ? 'bg-red-600 text-white shadow-sm' : 'bg-primary-700 text-white shadow-sm'),
               on && o.id === undefined && 'bg-white text-neutral-800 shadow-sm',
-              on && o.id === 'reject' && 'bg-neutral-700 text-white shadow-sm',
+              on && o.id === 'reject' && 'bg-white text-neutral-900 shadow-sm ring-1 ring-neutral-300',
             )}
           >
-            <o.Icon className="h-3.5 w-3.5" aria-hidden />
-            {o.id === 'approve' && waiting > 0 ? `${o.label} · ${waiting} to check` : o.label}
+            {o.id === 'approve' && waiting > 0 && !on ? (
+              <span className="h-1.5 w-1.5 rounded-full bg-amber-500" aria-hidden />
+            ) : (
+              <o.Icon className="h-3.5 w-3.5" aria-hidden />
+            )}
+            {o.id === 'approve' && waiting > 0 && !on ? `${o.label} · ${waiting} left` : o.label}
           </button>
         );
       })}
@@ -215,7 +219,11 @@ export function KeepToggle({
           onClick={() => onChange(o.on)}
           className={cn(
             'bv-press rounded px-2 py-0.5 disabled:opacity-50',
-            !undecided && kept === o.on ? 'bg-neutral-900 text-white' : 'text-neutral-600 hover:text-foreground',
+            !undecided && kept === o.on
+              ? o.on
+                ? 'bg-primary-50 text-primary-800 ring-1 ring-primary-200'
+                : 'bg-neutral-100 text-neutral-900 ring-1 ring-neutral-300'
+              : 'text-neutral-600 hover:text-foreground',
           )}
         >
           {o.label}
