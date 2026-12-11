@@ -445,3 +445,24 @@ function quoteHunks(hunks: HunkView[]): string {
     )
     .join('');
 }
+
+/** Put one change's decisions back to an earlier snapshot, leaving the others alone. */
+export function restoreChange(views: ChangeView[], id: string, d: Decisions, snap: Decisions): Decisions {
+  const v = views.find((x) => x.id === id);
+  const hunkIds = v && v.type !== 'delete' ? v.hunks.map((h) => h.hunk.id) : [];
+  const pick = <T,>(cur: Record<string, T>, old: Record<string, T>, keys: string[]) => {
+    const next = { ...cur };
+    for (const k of keys) {
+      if (k in old) next[k] = old[k];
+      else delete next[k];
+    }
+    return next;
+  };
+  return {
+    choice: pick(d.choice, snap.choice, [id]),
+    armed: pick(d.armed, snap.armed, [id]),
+    picks: pick(d.picks, snap.picks, [id]),
+    undone: pick(d.undone, snap.undone, hunkIds),
+    reviewed: pick(d.reviewed, snap.reviewed, hunkIds),
+  };
+}

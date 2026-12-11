@@ -2,7 +2,7 @@ import { Trash2 } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import { cn } from '@/lib/cn';
 import { plural, timezoneName } from '../model/format';
-import { type ChangeView, type Choice, type Decisions, type Tally, mismatchesFor, professorNote, saveLabel, tally } from '../model/review';
+import { type ChangeView, type Choice, type Decisions, type Tally, listJoin, mismatchesFor, professorNote, saveLabel, tally } from '../model/review';
 import { changedPhrase } from '../model/textDiff';
 import { ChangeRow } from './ChangeRow';
 import { BevelCard, BevelMark, CopyButton } from './parts';
@@ -17,6 +17,9 @@ interface Props {
   open: Set<string>;
   /** True once some of the batch has been saved and these are the ones held back. */
   leftover: boolean;
+  /** Saved changes the person is adjusting. */
+  revising: string[];
+  onCancelRevising: () => void;
   onToggleOpen: (id: string) => void;
   onChoice: (id: string, c: Choice) => void;
   onKeepHunk: (hunkId: string, kept: boolean) => void;
@@ -34,6 +37,7 @@ export function ProposalCard(p: Props) {
     if (p.leftover) heading.current?.focus();
   }, [p.leftover]);
   const t = tally(p.views, p.decisions);
+  const editing = p.revising.length > 0 && p.revising.length === p.views.length;
   const courseCode = p.course.split(':')[0];
   const off = p.views
     .filter((v) => p.decisions.choice[v.id] !== undefined)
@@ -48,10 +52,18 @@ export function ProposalCard(p: Props) {
           <BevelMark className="h-5 w-5 text-primary-700" />
           <div>
             <h3 ref={heading} tabIndex={-1} className="text-sm font-semibold focus:outline-none">
-              {p.leftover ? 'Still waiting on you' : p.title}
+              {editing ? 'Adjusting what you saved' : p.leftover ? 'Still waiting on you' : p.title}
             </h3>
             <p className="text-xs text-muted-foreground">
-              {p.leftover
+              {p.revising.length > 0 ? (
+                <>
+                  {editing ? '' : `${plural(p.views.length - p.revising.length, 'change')} still to decide. `}
+                  {editing ? 'What you saved stands until you save again.' : `Your saved ${listJoin(p.views.filter((v) => p.revising.includes(v.id)).map((v) => v.title))} stands until you save again.`}{' '}
+                  <button type="button" onClick={p.onCancelRevising} className="bv-press font-medium text-primary-700 underline underline-offset-2 hover:text-primary-900">
+                    Cancel and keep it as saved
+                  </button>
+                </>
+              ) : p.leftover
                 ? `${plural(p.views.length, 'change')} still to decide. Take your time.`
                 : `${plural(p.views.length, 'change')} to ${courseCode}. Open any one to see exactly what it does. Times are ${timezoneName(p.timezone)}.`}
             </p>

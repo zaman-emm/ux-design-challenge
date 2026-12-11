@@ -24,6 +24,8 @@ interface Props {
   onReconsider: (id: string) => void;
   /** Send a saved change back to review, keeping your choices, to adjust them. */
   onRevise: (id: string) => void;
+  /** Saved changes being adjusted above, with the saved decisions they stand on meanwhile. */
+  revising: Record<string, Decisions>;
   updatedAt: Date | null;
   onKeepHunk: (hunkId: string, kept: boolean) => void;
   /** Make just this one sentence of a change that isn't going ahead. */
@@ -32,14 +34,17 @@ interface Props {
 }
 
 /** What the card becomes once the person saves: a record of what they decided. */
-export function Receipt(p: Props) {
+export function Receipt(props: Props) {
+  // A change being adjusted above still stands as saved here, until it's saved again.
+  const p = { ...props, waiting: props.waiting.filter((v) => !props.revising[v.id]) };
+  const dOf = (id: string) => p.revising[id] ?? p.decisions;
   const done = p.views.filter((v) => p.outcomes[v.id]);
   const time = p.savedAt.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
   const courseCode = p.course.split(':')[0];
   const record = [
     `${p.course}`,
     `Changes made with Bevel, saved ${p.savedAt.toLocaleDateString('en-US', { dateStyle: 'medium' })} at ${time}. Not yet sent to Canvas.`,
-    ...done.map((v) => `\n[${label(p.outcomes[v.id], v)}]${p.outcomes[v.id] === 'saved' ? '' : ' Bevel suggested, not made:'} ${beforeAfterText(v, p.decisions, p.timezone, p.outcomes[v.id] === 'saved')}`),
+    ...done.map((v) => `\n[${label(p.outcomes[v.id], v)}]${p.outcomes[v.id] === 'saved' ? '' : ' Bevel suggested, not made:'} ${beforeAfterText(v, dOf(v.id), p.timezone, p.outcomes[v.id] === 'saved')}`),
     ...p.waiting.map((v) => `\n[Waiting on you] ${beforeAfterText(v, p.decisions, p.timezone)}`),
   ].join('\n');
   const anySaved = done.some((v) => p.outcomes[v.id] === 'saved');
@@ -51,7 +56,7 @@ export function Receipt(p: Props) {
   const titleOf = (id: string) => p.views.find((v) => v.id === id)?.title ?? 'the change it goes with';
   const sourceOn = (id: string) => {
     const v = p.views.find((x) => x.id === id);
-    if (v && settingLeft(v, p.decisions, 'due_at')) return false;
+    if (v && settingLeft(v, dOf(v.id), 'due_at')) return false;
     return p.outcomes[id] === undefined ? undefined : p.outcomes[id] === 'saved';
   };
 
@@ -92,30 +97,33 @@ export function Receipt(p: Props) {
         done={done}
         waiting={p.waiting}
         outcomes={p.outcomes}
-        partly={done.filter((v) => p.outcomes[v.id] === 'saved' && v.clause && leftSettings(v, p.decisions, p.timezone).length > 0).length}
+        partly={done.filter((v) => p.outcomes[v.id] === 'saved' && v.clause && leftSettings(v, dOf(v.id), p.timezone).length > 0).length}
       />
       <ul>
         {done.map((v) => {
           const o = p.outcomes[v.id];
-          const off = o === 'dismissed' ? [] : mismatchesFor(v, p.decisions, sourceOn, o === 'saved');
+          const off = o === 'dismissed' ? [] : mismatchesFor(v, dOf(v.id), sourceOn, o === 'saved');
           return (
             <li key={v.id} className="flex items-start gap-3 border-t px-4 py-2.5 first:border-t-0">
               <OutcomeIcon outcome={o} view={v} />
               <div className="min-w-0 flex-1">
                 <p className={cn('text-sm font-medium', o !== 'saved' && 'text-neutral-600')}>
                   {v.type === 'delete' ? `Delete “${v.title}”` : v.title}
-                  <span className="ml-2 text-xs font-normal text-neutral-600">{label(o, v)}</span>
+                  <span className="ml-2 text-xs font-normal text-neutral-600">
+                    {label(o, v)}
+                    {p.revising[v.id] && ' · you’re adjusting it above'}
+                  </span>
                 </p>
                 <p className="text-xs text-neutral-600">{detail(o, v, p)}</p>
                 {o === 'saved' &&
-                  leftSettings(v, p.decisions, p.timezone).map((l) => (
+                  leftSettings(v, dOf(v.id), p.timezone).map((l) => (
                     <p key={l.field} className="text-xs text-amber-800">
                       {l.label} stays {l.before}. You left it as is; I’d suggested {l.suggested}.
                     </p>
                   ))}
                 <RecordDetail
                   what={v.type === 'delete' ? 'what’s deleted' : 'before and after'}
-                  text={beforeAfterText(v, p.decisions, p.timezone, o === 'saved')}
+                  text={beforeAfterText(v, dOf(v.id), p.timezone, o === 'saved')}
                   label={o === 'saved' ? undefined : 'Bevel suggested, not made'}
                 />
                 {off.map((m) => (
@@ -134,7 +142,7 @@ export function Receipt(p: Props) {
                   </p>
                 ))}
               </div>
-              {o === 'saved' && (
+              {o === 'saved' && !p.revising[v.id] && (
                 <div className="flex flex-wrap gap-x-4 gap-y-1">
                   {v.type !== 'delete' && (
                     <button type="button" onClick={() => p.onRevise(v.id)} className="bv-press inline-flex items-center gap-1 text-xs text-primary-700 hover:text-primary-900">
@@ -181,7 +189,7 @@ function detail(o: Outcome, v: ChangeView, p: Props): string {
   if (o === 'saved') {
     if (v.type === 'delete')
       return `Deleted with its ${v.change.items.length} items when the course is sent to Canvas. Can’t be undone after that.`;
-    return summarize(v, p.decisions, p.timezone);
+    return summarize(v, p.revising[v.id] ?? p.decisions, p.timezone);
   }
   if (o === 'putBack') return v.type === 'delete' ? 'Nothing will be deleted.' : 'Back to how it was. Nothing changes.';
   if (o === 'dismissed') return 'Dismissed without a decision. Nothing changes.';

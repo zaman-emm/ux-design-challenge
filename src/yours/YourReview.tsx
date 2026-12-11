@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { turn } from '@/data/turn';
 import { AgentFrame } from '@/frame/AgentFrame';
 import './motion.css';
-import { type Choice, type Decisions, buildViews, initialDecisions, openChecks, settingLeft, settle } from './model/review';
+import { type Choice, type Decisions, buildViews, initialDecisions, openChecks, restoreChange, settingLeft, settle } from './model/review';
 import { ProposalCard } from './ui/ProposalCard';
 import { type Outcome, Receipt } from './ui/Receipt';
 
@@ -19,7 +19,10 @@ export function YourReview() {
   const [updatedAt, setUpdatedAt] = useState<Date | null>(null);
   const tz = turn.course.timezone;
 
-  const pending = views.filter((v) => !outcomes[v.id]);
+  // Saved changes being adjusted: the snapshot is the saved version, which stands until
+  // the person saves again or cancels.
+  const [revising, setRevising] = useState<Record<string, Decisions>>({});
+  const pending = views.filter((v) => !outcomes[v.id] || revising[v.id]);
   /** Is a change going ahead? Saved counts; otherwise it's the pending decision. */
   const sourceOn = (id: string): boolean | undefined => {
     // Linked sentences follow a due date: if that date is left as is, the change doesn't move it.
@@ -73,6 +76,10 @@ export function YourReview() {
     });
 
   const save = () => {
+    // Left on "Not yet" while adjusting: the saved version stands.
+    const keepSaved = Object.entries(revising).filter(([id]) => decisions.choice[id] === undefined);
+    if (keepSaved.length)
+      setDecisions((d) => keepSaved.reduce((acc, [id, snap]) => restoreChange(views, id, acc, snap), d));
     setOutcomes((o) => {
       const next = { ...o };
       for (const v of pending) {
@@ -83,6 +90,17 @@ export function YourReview() {
       return next;
     });
     setSavedAt(new Date());
+    if (Object.keys(revising).length) setUpdatedAt(new Date());
+    setRevising({});
+    setOpen(new Set());
+  };
+  const cancelRevising = () => {
+    setDecisions((d) => {
+      let next = d;
+      for (const [id, snap] of Object.entries(revising)) next = restoreChange(views, id, next, snap);
+      return next;
+    });
+    setRevising({});
     setOpen(new Set());
   };
 
@@ -91,11 +109,12 @@ export function YourReview() {
   const dismiss = () => {
     setOutcomes((o) => {
       const next = { ...o };
-      for (const v of pending) next[v.id] = 'dismissed';
+      for (const v of pending) if (!revising[v.id]) next[v.id] = 'dismissed';
       return next;
     });
     setSavedAt(new Date());
     setOpen(new Set());
+    cancelRevising();
   };
   const bringBack = (id: string) => {
     setOutcomes((o) => {
@@ -133,6 +152,7 @@ export function YourReview() {
     setDecisions(initialDecisions(views));
     setOpen(new Set());
     setOutcomes({});
+    setRevising({});
     setSavedAt(null);
     setUpdatedAt(null);
   };
@@ -150,6 +170,8 @@ export function YourReview() {
             decisions={decisions}
             open={open}
             leftover={savedAt !== null}
+            revising={Object.keys(revising)}
+            onCancelRevising={cancelRevising}
             onToggleOpen={toggleOpen}
             onChoice={setChoice}
             onKeepHunk={keepHunk}
@@ -178,12 +200,9 @@ export function YourReview() {
               setUpdatedAt(new Date());
             }}
             onReconsider={reconsider}
+            revising={revising}
             onRevise={(id) => {
-              setOutcomes((o) => {
-                const next = { ...o };
-                delete next[id];
-                return next;
-              });
+              setRevising((r) => ({ ...r, [id]: decisions }));
               setOpen((s) => new Set(s).add(id));
             }}
             updatedAt={updatedAt}
