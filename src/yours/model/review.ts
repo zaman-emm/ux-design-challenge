@@ -113,6 +113,8 @@ export interface Decisions {
   reviewed: Record<string, boolean>;
   /** Changes the person tried to approve while checks were open: approved once they're done. */
   armed: Record<string, boolean>;
+  /** Changes the person put on "Not yet" on purpose, as opposed to not having looked yet. */
+  held?: Record<string, boolean>;
 }
 
 export function initialDecisions(views: ChangeView[]): Decisions {

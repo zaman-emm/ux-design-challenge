@@ -114,6 +114,7 @@ export function ChangeRow(props: RowProps) {
             title={view.title}
             value={choice}
             onChange={onChoice}
+            held={!!decisions.held?.[view.id] || !!decisions.armed[view.id]}
             danger={isDelete}
             labels={isDelete ? { approve: 'Delete', reject: 'Don’t delete' } : { approve: 'Approve', reject: 'Reject' }}
             waiting={decisions.armed[view.id] ? openChecks(view, decisions).length : 0}

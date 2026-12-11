@@ -54,7 +54,10 @@ export function DecisionControl({
   danger,
   title,
   waiting = 0,
+  held = false,
 }: {
+  /** "Not yet" was chosen on purpose. Until then no option shows as chosen. */
+  held?: boolean;
   /** Approve was pressed but questions are open: show it as pending. */
   waiting?: number;
   value: Choice;
@@ -90,14 +93,14 @@ export function DecisionControl({
       className="inline-flex rounded-lg border bg-muted/60 p-0.5"
     >
       {options.map((o, i) => {
-        const on = value === o.id;
+        const on = value === o.id && (o.id !== undefined || held);
         return (
           <button
             key={o.label}
             type="button"
             role="radio"
             aria-checked={on}
-            tabIndex={i === current ? 0 : -1}
+            tabIndex={i === (current >= 0 && (value !== undefined || held) ? current : 0) ? 0 : -1}
             onClick={() => onChange(o.id)}
             className={cn(
               'bv-press inline-flex h-7 items-center gap-1 rounded-md px-2.5 text-xs font-medium whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary-500',

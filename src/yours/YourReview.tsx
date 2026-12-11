@@ -43,7 +43,12 @@ export function YourReview() {
       setOpen((s) => new Set(s).add(id));
       return;
     }
-    setDecisions((d) => ({ ...d, choice: { ...d.choice, [id]: c }, armed: { ...d.armed, [id]: false } }));
+    setDecisions((d) => ({
+      ...d,
+      choice: { ...d.choice, [id]: c },
+      armed: { ...d.armed, [id]: false },
+      held: { ...d.held, [id]: c === undefined },
+    }));
     // Marking a module for deletion shows what goes with it.
     if (c === 'approve' && view?.type === 'delete') setOpen((s) => new Set(s).add(id));
   };
