@@ -396,7 +396,8 @@ function Sentences({
   decisions: Decisions;
   onKeep: (id: string, kept: boolean) => void;
 }) {
-  const off = new Map(mismatchesFor(view, decisions, sourceOn).map((m) => [m.hunk.hunk.id, m]));
+  const rejected = decisions.choice[view.id] === 'reject';
+  const off = new Map(mismatchesFor(view, decisions, sourceOn, !rejected).map((m) => [m.hunk.hunk.id, m]));
   return (
     <div className="overflow-hidden rounded-lg ring-1 ring-border">
       {heading && (
@@ -407,7 +408,8 @@ function Sentences({
           <SentenceRow
             key={h.hunk.id}
             h={h}
-            kept={!decisions.undone[h.hunk.id]}
+            kept={!rejected && !decisions.undone[h.hunk.id]}
+            rejected={rejected}
             mismatch={off.get(h.hunk.id)}
             reviewed={!!decisions.reviewed[h.hunk.id]}
             followsTitle={followsTitle(h, all)}
@@ -426,7 +428,10 @@ function SentenceRow({
   followsTitle,
   onKeep,
   reviewed,
+  rejected,
 }: {
+  /** The whole change is turned down: every sentence stays, nothing to choose here. */
+  rejected: boolean;
   reviewed: boolean;
   h: HunkView;
   kept: boolean;
@@ -450,7 +455,8 @@ function SentenceRow({
             <>
               {h.hunk.before && <p className="text-[14px] leading-relaxed">{h.hunk.before}</p>}
               <p className="mt-1 text-xs text-neutral-600">
-                {h.hunk.before ? 'Stays as it is. I suggested: ' : 'Not added. I suggested: '}
+                {rejected ? 'You rejected this change, so this ' : ''}
+                {h.hunk.before ? (rejected ? 'stays as it is. I suggested: ' : 'Stays as it is. I suggested: ') : rejected ? 'isn’t added. I suggested: ' : 'Not added. I suggested: '}
                 <del className="decoration-neutral-400">{h.hunk.after}</del>
               </p>
             </>
@@ -461,17 +467,19 @@ function SentenceRow({
               {mismatch.kind === 'stale'
                 ? `${followsTitle ?? 'The change this goes with'} isn’t changing, so this would be wrong.`
                 : `${followsTitle ?? 'The change this goes with'} is changing, so this would be out of date.`}
-              <button
-                type="button"
-                onClick={() => onKeep(mismatch.kind === 'missing')}
-                className="underline underline-offset-2 hover:text-red-900"
-              >
-                {mismatch.kind === 'stale' ? 'Leave this sentence as is' : 'Update this sentence too'}
-              </button>
+              {!rejected && (
+                <button
+                  type="button"
+                  onClick={() => onKeep(mismatch.kind === 'missing')}
+                  className="underline underline-offset-2 hover:text-red-900"
+                >
+                  {mismatch.kind === 'stale' ? 'Leave this sentence as is' : 'Update this sentence too'}
+                </button>
+              )}
             </p>
           )}
         </div>
-        <KeepToggle kept={kept} onChange={onKeep} undecided={h.provenance.kind === 'unasked' && !reviewed} />
+        {!rejected && <KeepToggle kept={kept} onChange={onKeep} undecided={h.provenance.kind === 'unasked' && !reviewed} />}
       </div>
     </li>
   );
