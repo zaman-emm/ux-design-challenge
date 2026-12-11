@@ -1,6 +1,6 @@
 import { AlertTriangle, CheckCircle2, CircleSlash, Download, Pencil, RotateCcw, Trash2, Undo2 } from 'lucide-react';
 import { cn } from '@/lib/cn';
-import { type ChangeView, type Decisions, beforeAfterText, mismatchesFor, summarize } from '../model/review';
+import { type ChangeView, type Decisions, beforeAfterText, leftSettings, mismatchesFor, settingLeft, summarize } from '../model/review';
 import { changedPhrase } from '../model/textDiff';
 import { useEffect, useRef, useState } from 'react';
 import { plural } from '../model/format';
@@ -49,7 +49,11 @@ export function Receipt(p: Props) {
     if (nothingWaiting) heading.current?.focus();
   }, [p.savedAt, nothingWaiting]);
   const titleOf = (id: string) => p.views.find((v) => v.id === id)?.title ?? 'the change it goes with';
-  const sourceOn = (id: string) => (p.outcomes[id] === undefined ? undefined : p.outcomes[id] === 'saved');
+  const sourceOn = (id: string) => {
+    const v = p.views.find((x) => x.id === id);
+    if (v && settingLeft(v, p.decisions, 'due_at')) return false;
+    return p.outcomes[id] === undefined ? undefined : p.outcomes[id] === 'saved';
+  };
 
   return (
     <BevelCard tone="done">
@@ -84,7 +88,12 @@ export function Receipt(p: Props) {
             </p>
           </div>
       </header>
-      <RequestCheck done={done} waiting={p.waiting} outcomes={p.outcomes} />
+      <RequestCheck
+        done={done}
+        waiting={p.waiting}
+        outcomes={p.outcomes}
+        partly={done.filter((v) => p.outcomes[v.id] === 'saved' && v.clause && leftSettings(v, p.decisions, p.timezone).length > 0).length}
+      />
       <ul>
         {done.map((v) => {
           const o = p.outcomes[v.id];
@@ -98,6 +107,12 @@ export function Receipt(p: Props) {
                   <span className="ml-2 text-xs font-normal text-neutral-600">{label(o, v)}</span>
                 </p>
                 <p className="text-xs text-neutral-600">{detail(o, v, p)}</p>
+                {o === 'saved' &&
+                  leftSettings(v, p.decisions, p.timezone).map((l) => (
+                    <p key={l.field} className="text-xs text-amber-800">
+                      {l.label} stays {l.before}. You left it as is; I’d suggested {l.suggested}.
+                    </p>
+                  ))}
                 <RecordDetail
                   what={v.type === 'delete' ? 'what’s deleted' : 'before and after'}
                   text={beforeAfterText(v, p.decisions, p.timezone, o === 'saved')}
@@ -217,7 +232,18 @@ function RecordDetail({ text, label, what }: { text: string; label?: string; wha
 }
 
 /** The record checked against the person's own request: every ask is accounted for. */
-function RequestCheck({ done, waiting, outcomes }: { done: ChangeView[]; waiting: ChangeView[]; outcomes: Record<string, Outcome> }) {
+function RequestCheck({
+  done,
+  waiting,
+  outcomes,
+  partly,
+}: {
+  done: ChangeView[];
+  waiting: ChangeView[];
+  outcomes: Record<string, Outcome>;
+  /** Saved, but with a setting from the request left as is. */
+  partly: number;
+}) {
   const asks = [...done, ...waiting].filter((v) => v.clause);
   if (asks.length === 0) return null;
   const made = done.filter((v) => v.clause && v.type !== 'delete' && outcomes[v.id] === 'saved').length;
@@ -227,7 +253,7 @@ function RequestCheck({ done, waiting, outcomes }: { done: ChangeView[]; waiting
   const dismissed = done.filter((v) => v.clause && outcomes[v.id] === 'dismissed').length;
   const held = waiting.filter((v) => v.clause).length;
   const parts = [
-    made > 0 ? `${made} saved` : '',
+    made > 0 ? `${made} saved${partly > 0 ? ` (${partly} only in part)` : ''}` : '',
     marked > 0 ? `${marked} marked for deletion` : '',
     held > 0 ? `${held} waiting on you` : '',
     declined > 0 ? `${declined} turned down by you` : '',
@@ -235,7 +261,7 @@ function RequestCheck({ done, waiting, outcomes }: { done: ChangeView[]; waiting
     dismissed > 0 ? `${dismissed} dismissed by you` : '',
   ].filter(Boolean);
   return (
-    <p className="border-b bg-emerald-50/50 px-4 py-1.5 text-xs text-emerald-900">
+    <p className={cn('border-b px-4 py-1.5 text-xs', partly > 0 ? 'bg-amber-50/60 text-amber-900' : 'bg-emerald-50/50 text-emerald-900')}>
       Checked against your request. You asked for {plural(asks.length, 'thing')}: {parts.join(', ')}.
     </p>
   );

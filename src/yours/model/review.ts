@@ -203,6 +203,15 @@ export function settingLeft(view: ChangeView, d: Decisions, field: string): bool
   return !!f && field in picks && JSON.stringify(picks[field]) === JSON.stringify(f.from);
 }
 
+/** Settings the person left as they are, with what Bevel had suggested for each. */
+export function leftSettings(view: ChangeView, d: Decisions, timezone: string) {
+  if (view.type !== 'settings') return [];
+  const asked = effectiveSettings(view, { ...d, picks: {} }, timezone);
+  return effectiveSettings(view, d, timezone)
+    .map((s, i) => ({ ...s, suggested: asked[i]?.after ?? '' }))
+    .filter((s) => settingLeft(view, d, s.field));
+}
+
 /** One line that says what a change does, in the person's terms. */
 export function summarize(view: ChangeView, d: Decisions, timezone: string): string {
   switch (view.type) {
@@ -389,15 +398,20 @@ export function professorNote(views: ChangeView[], d: Decisions, course: string,
           return `${lower(s.after)} (it was ${lower(s.before)})`;
         });
       const reworded = keptHunks(v, d).length > 0;
-      if (bits.length === 0 && !reworded) continue;
-      let text = `${v.title}: ${listJoin(bits)}.`;
-      if (bits.length === 0) text = `${v.title}:`;
+      const held = leftSettings(v, d, timezone).map(
+        (l) => `I've left the ${l.label.toLowerCase()} at ${l.before} for now, rather than ${l.suggested}.`,
+      );
+      if (bits.length === 0 && !reworded && held.length === 0) continue;
+      let text = bits.length ? `${v.title}: ${listJoin(bits)}.` : `${v.title}:`;
+      if (held.length) text += ` ${held.join(' ')}`;
       if (reworded) text += ` The ${v.noun === 'Assignment' ? 'instructions' : 'prompt'} will read differently to match:`;
       paras.push(text + quoteHunks(keptHunks(v, d)));
       const i = v.interpretation;
       if (i && !(i.field in (d.picks[v.id] ?? {}))) {
-        const due = effectiveSettings(v, d, timezone).find((s) => s.field === i.field)?.after;
-        questions.push(`You said "${i.quote}" for ${v.title}. I read that as ${due}. Is that right?`);
+        const f = v.change.fieldChanges.find((c) => c.field === i.field);
+        const read = (x: unknown) => describeSetting(i.field, f?.from, x, timezone).after;
+        const options = [read(f?.to), ...i.alternatives.map((a) => read(a.value))];
+        questions.push(`For ${v.title}, "${i.quote}": did you mean ${options.join(' or ')}? I've gone with ${options[0]} for now.`);
       }
     } else if (v.type === 'page') {
       const kept = keptHunks(v, d);
@@ -405,6 +419,9 @@ export function professorNote(views: ChangeView[], d: Decisions, course: string,
       paras.push(`On the ${v.title} page:${quoteHunks(kept)}`);
       const added = kept.filter((h) => h.provenance.kind === 'unasked' && !d.reviewed[h.hunk.id]);
       for (const h of added) questions.push(`Should "${h.hunk.after}" go on ${v.title}? It wasn't in your request.`);
+      for (const h of v.hunks)
+        if (h.provenance.kind === 'unasked' && d.undone[h.hunk.id] && !h.hunk.before)
+          questions.push(`I'd suggested adding "${h.hunk.after}" to ${v.title}, but left it out. Do you want something like it there?`);
     } else {
       const kinds = v.change.items.map((i) => ITEM_NOUNS[i.type].replace(/^an? /, ''));
       paras.push(`The old "${v.title}" module would be deleted, with its ${listJoin(kinds)}.${v.namesakes.length ? ` The spring ${listJoin(v.namesakes)} aren't touched.` : ''}`);
