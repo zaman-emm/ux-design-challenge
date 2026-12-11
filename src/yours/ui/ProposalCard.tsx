@@ -2,10 +2,10 @@ import { Trash2 } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import { cn } from '@/lib/cn';
 import { plural, timezoneName } from '../model/format';
-import { type ChangeView, type Choice, type Decisions, type Tally, mismatchesFor, saveLabel, tally } from '../model/review';
+import { type ChangeView, type Choice, type Decisions, type Tally, mismatchesFor, professorNote, saveLabel, tally } from '../model/review';
 import { changedPhrase } from '../model/textDiff';
 import { ChangeRow } from './ChangeRow';
-import { BevelCard, BevelMark } from './parts';
+import { BevelCard, BevelMark, CopyButton } from './parts';
 
 interface Props {
   title: string;
@@ -106,6 +106,11 @@ export function ProposalCard(p: Props) {
           })}
         </div>
         <div className="ml-auto flex flex-shrink-0 items-center gap-2">
+          <CopyButton
+            text={professorNote(p.views, p.decisions, p.course, p.timezone)}
+            label="Copy a note for the professor"
+            className="mr-1 h-8 rounded-md px-2 hover:bg-muted"
+          />
           <button
             type="button"
             onClick={p.onDismiss}

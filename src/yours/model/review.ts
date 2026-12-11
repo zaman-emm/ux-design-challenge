@@ -3,7 +3,7 @@
  * the shape of the person's decisions.
  */
 import type { AgentTurn, ModuleDeletion, PageEdit, TypedEdit } from '@/data/types';
-import { BODY_FIELDS, describeSetting, plural, type SettingLine } from './format';
+import { BODY_FIELDS, describeSetting, plural, type SettingLine, timezoneName } from './format';
 import { type Interpretation, interpretations, type Provenance, clauseFor, hunkProvenance } from './provenance';
 import { type BodyDiff, diffBodies, type Hunk } from './textDiff';
 
@@ -365,4 +365,66 @@ export function mismatchesFor(
     if (!kept && on) out.push({ hunk: h, kind: 'missing', sourceId: p.changeId, whole: !viewOn });
   }
   return out;
+}
+
+/**
+ * A short note in plain prose for the professor: what will change, with the old wording
+ * for comparison, and the one question Bevel still needs answered. Turned-down changes
+ * and sentences left as is are left out, so it reads like a plan rather than a diff.
+ */
+export function professorNote(views: ChangeView[], d: Decisions, course: string, timezone: string): string {
+  const lower = (t: string) => t.charAt(0).toLowerCase() + t.slice(1);
+  const paras: string[] = [];
+  const questions: string[] = [];
+  for (const v of views) {
+    if (d.choice[v.id] === 'reject') continue;
+    if (v.type === 'settings') {
+      const bits = effectiveSettings(v, d, timezone)
+        .filter((s) => !settingLeft(v, d, s.field) && s.before !== s.after)
+        .map((s) => {
+          if (s.field === 'due_at')
+            return `due ${s.after} (${s.before === 'No due date' ? 'it had no due date' : `it was ${s.before}`})`;
+          if (s.field === 'points_possible') return `worth ${s.after} (it was ${lower(s.before)})`;
+          if (s.field === 'submission_types') return `students will ${lower(s.after)} (they used to ${lower(s.before)})`;
+          return `${lower(s.after)} (it was ${lower(s.before)})`;
+        });
+      const reworded = keptHunks(v, d).length > 0;
+      if (bits.length === 0 && !reworded) continue;
+      let text = `${v.title}: ${listJoin(bits)}.`;
+      if (bits.length === 0) text = `${v.title}:`;
+      if (reworded) text += ` The ${v.noun === 'Assignment' ? 'instructions' : 'prompt'} will read differently to match:`;
+      paras.push(text + quoteHunks(keptHunks(v, d)));
+      const i = v.interpretation;
+      if (i && !(i.field in (d.picks[v.id] ?? {}))) {
+        const due = effectiveSettings(v, d, timezone).find((s) => s.field === i.field)?.after;
+        questions.push(`You said "${i.quote}" for ${v.title}. I read that as ${due}. Is that right?`);
+      }
+    } else if (v.type === 'page') {
+      const kept = keptHunks(v, d);
+      if (kept.length === 0) continue;
+      paras.push(`On the ${v.title} page:${quoteHunks(kept)}`);
+      const added = kept.filter((h) => h.provenance.kind === 'unasked' && !d.reviewed[h.hunk.id]);
+      for (const h of added) questions.push(`Should "${h.hunk.after}" go on ${v.title}? It wasn't in your request.`);
+    } else {
+      const kinds = v.change.items.map((i) => ITEM_NOUNS[i.type].replace(/^an? /, ''));
+      paras.push(`The old "${v.title}" module would be deleted, with its ${listJoin(kinds)}.${v.namesakes.length ? ` The spring ${listJoin(v.namesakes)} aren't touched.` : ''}`);
+    }
+  }
+  const code = course.split(':')[0];
+  const out = [`Here's what I'm planning to change in ${code}. Times are ${timezoneName(timezone)}.`, ...paras];
+  if (questions.length) out.push(`Before I go ahead:\n${questions.map((q) => `- ${q}`).join('\n')}`);
+  out.push('Nothing is live for students yet. Let me know if anything looks off.');
+  return out.join('\n\n');
+}
+
+function quoteHunks(hunks: HunkView[]): string {
+  return hunks
+    .map((h) =>
+      !h.hunk.after
+        ? `\n- Taken out: "${h.hunk.before}"`
+        : h.hunk.before
+          ? `\n- "${h.hunk.before}" becomes "${h.hunk.after}"`
+          : `\n- New: "${h.hunk.after}"`,
+    )
+    .join('');
 }
