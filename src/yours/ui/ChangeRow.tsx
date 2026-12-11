@@ -95,7 +95,7 @@ export function ChangeRow(props: RowProps) {
             <span className={cn('text-xs', isDelete && !rejected ? 'text-red-700' : 'text-muted-foreground')}>{kindLabel}</span>
             <span className="inline-flex items-center gap-0.5 self-center text-xs text-primary-700">
               {open ? 'Hide' : 'Details'}
-              <ChevronDown className={cn('h-3.5 w-3.5 transition-transform', open && 'rotate-180')} aria-hidden />
+              <ChevronDown className={cn('bv-chevron h-3.5 w-3.5', open && 'rotate-180')} aria-hidden />
             </span>
           </button>
           <p id={`${uid}-summary`} className={cn('mt-0.5 text-[13px] leading-snug', rejected ? 'text-muted-foreground' : 'text-neutral-700')}>
@@ -117,7 +117,7 @@ export function ChangeRow(props: RowProps) {
       </div>
 
       {open && (
-        <div id={`${uid}-detail`} className="pr-4 pb-4 pl-[3.75rem]">
+        <div id={`${uid}-detail`} className="bv-reveal pr-4 pb-4 pl-[3.75rem]">
           {decisions.armed[view.id] && openChecks(view, decisions).length > 0 && (
             <Note tone="amber" Icon={ListChecks} label="Before I approve this, check below:" className="mb-3">
               {openChecks(view, decisions)
@@ -317,7 +317,7 @@ function Interpretation({
             aria-checked={confirmed && picked === o.value}
             onClick={() => onPick(note.field, o.value)}
             className={cn(
-              'rounded-lg border px-2.5 py-1.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-primary-500',
+              'bv-press rounded-lg border px-2.5 py-1.5 text-left focus-visible:outline-2 focus-visible:outline-primary-500',
               confirmed && picked === o.value
                 ? 'border-neutral-800 bg-white ring-1 ring-neutral-800'
                 : 'border-amber-300 bg-white hover:border-amber-500',

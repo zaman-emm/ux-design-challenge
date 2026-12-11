@@ -16,11 +16,11 @@ export function WholePage({ view, decisions }: { view: PageView; decisions: Deci
         onClick={() => setOpen((v) => !v)}
         className="flex w-full items-center gap-1.5 px-3 py-2 text-left text-xs font-medium text-neutral-700 hover:bg-muted/50"
       >
-        <ChevronDown className={cn('h-3.5 w-3.5 transition-transform', !open && '-rotate-90')} aria-hidden />
+        <ChevronDown className={cn('bv-chevron h-3.5 w-3.5', !open && '-rotate-90')} aria-hidden />
         {open ? 'Hide the whole page' : 'Read the whole page as students will see it'}
       </button>
       {open && (
-        <div className="course-html border-t bg-white px-5 py-4">
+        <div className="bv-reveal course-html border-t bg-white px-5 py-4">
           {groupLines(view.body.lines).map((block, i) =>
             block.list ? (
               block.list.ordered ? (

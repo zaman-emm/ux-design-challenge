@@ -109,7 +109,7 @@ export function ProposalCard(p: Props) {
           <button
             type="button"
             onClick={p.onDismiss}
-            className="h-8 rounded-md px-3 text-xs text-neutral-600 hover:bg-muted hover:text-foreground"
+            className="bv-press h-8 rounded-md px-3 text-xs text-neutral-600 hover:bg-muted hover:text-foreground"
           >
             {p.leftover ? 'Dismiss these' : 'Dismiss all'}
           </button>
@@ -118,7 +118,7 @@ export function ProposalCard(p: Props) {
             type="button"
             onClick={p.onSave}
             className={cn(
-              'inline-flex h-8 items-center gap-1.5 rounded-md px-3.5 text-xs font-semibold shadow-sm transition-colors disabled:cursor-not-allowed disabled:border disabled:border-dashed disabled:border-neutral-300 disabled:bg-transparent disabled:text-neutral-600 disabled:shadow-none',
+              'bv-press inline-flex h-8 items-center gap-1.5 rounded-md px-3.5 text-xs font-semibold shadow-sm disabled:cursor-not-allowed disabled:border disabled:border-dashed disabled:border-neutral-300 disabled:bg-transparent disabled:text-neutral-600 disabled:shadow-none',
               t.deletes > 0
                 ? 'bg-red-600 text-white hover:bg-red-700'
                 : t.edits > 0
@@ -164,7 +164,7 @@ function TallyLine({ t }: { t: Tally }) {
         .map((i) => (
           <span key={i.label} className={cn('inline-flex items-center gap-1.5', i.text)}>
             <span className={cn('h-2 w-2 rounded-full', i.dot)} aria-hidden />
-            {i.n} {i.label}
+            <span key={i.n} className="bv-count">{i.n}</span> {i.label}
           </span>
         ))}
     </p>

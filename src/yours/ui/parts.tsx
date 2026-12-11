@@ -30,7 +30,7 @@ export function BevelCard({
   tone?: 'default' | 'done';
 }) {
   return (
-    <div className={cn('relative drop-shadow-[0_1px_2px_rgb(0_0_0/0.06)]', className)}>
+    <div className={cn('bv-enter relative drop-shadow-[0_1px_2px_rgb(0_0_0/0.06)]', className)}>
       <div
         className={cn('rounded-xl p-px', tone === 'done' ? 'bg-emerald-300' : 'bg-neutral-300')}
         style={{ clipPath: CHAMFER(CUT) }}
@@ -100,7 +100,7 @@ export function DecisionControl({
             tabIndex={i === current ? 0 : -1}
             onClick={() => onChange(o.id)}
             className={cn(
-              'inline-flex h-7 items-center gap-1 rounded-md px-2.5 text-xs font-medium whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary-500',
+              'bv-press inline-flex h-7 items-center gap-1 rounded-md px-2.5 text-xs font-medium whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary-500',
               !on && 'text-neutral-600 hover:text-foreground',
               !on && o.id === 'approve' && waiting > 0 && 'bg-white text-primary-800 outline-1 outline-primary-400 outline-dashed',
               on && o.id === 'approve' && (danger ? 'bg-red-600 text-white shadow-sm' : 'bg-primary-700 text-white shadow-sm'),
@@ -214,7 +214,7 @@ export function KeepToggle({
           aria-pressed={!undecided && kept === o.on}
           onClick={() => onChange(o.on)}
           className={cn(
-            'rounded px-2 py-0.5 transition-colors disabled:opacity-50',
+            'bv-press rounded px-2 py-0.5 disabled:opacity-50',
             !undecided && kept === o.on ? 'bg-neutral-900 text-white' : 'text-neutral-600 hover:text-foreground',
           )}
         >
@@ -236,7 +236,7 @@ export function CopyButton({ text, label, className }: { text: string; label: st
         setDone(true);
         window.setTimeout(() => setDone(false), 1600);
       }}
-      className={cn('inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground', className)}
+      className={cn('bv-press inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground', className)}
     >
       {done ? <Check className="h-3.5 w-3.5 text-emerald-600" aria-hidden /> : null}
       {done ? 'Copied' : label}

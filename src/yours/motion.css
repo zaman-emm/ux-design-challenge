@@ -1,0 +1,75 @@
+/*
+ * Motion for the review, kept small and purposeful:
+ * - press feedback on anything you click (scale 0.97, 160ms)
+ * - details and new cards ease in from just above/below (200–240ms, strong ease-out)
+ * - the rows of a fresh proposal arrive with a short stagger, once
+ * Transitions, not keyframes, so a quick double-click retargets instead of restarting.
+ */
+:root {
+  --bv-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.bv-press {
+  transition:
+    transform 160ms var(--bv-ease-out),
+    background-color 150ms ease,
+    color 150ms ease,
+    box-shadow 150ms ease;
+}
+.bv-press:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.bv-reveal {
+  transition:
+    opacity 200ms var(--bv-ease-out),
+    transform 200ms var(--bv-ease-out);
+  @starting-style {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+.bv-enter {
+  transition:
+    opacity 240ms var(--bv-ease-out),
+    transform 240ms var(--bv-ease-out);
+  @starting-style {
+    opacity: 0;
+    transform: translateY(6px) scale(0.99);
+  }
+}
+
+.bv-chevron {
+  transition: transform 200ms var(--bv-ease-out);
+}
+
+/* A count that just changed settles in, so the eye catches it. */
+.bv-count {
+  display: inline-block;
+  transition:
+    opacity 180ms var(--bv-ease-out),
+    transform 180ms var(--bv-ease-out);
+  @starting-style {
+    opacity: 0.2;
+    transform: translateY(-3px);
+  }
+}
+
+/* Less motion means no movement, but fades still help explain what changed. */
+@media (prefers-reduced-motion: reduce) {
+  .bv-press:active:not(:disabled) {
+    transform: none;
+  }
+  .bv-reveal,
+  .bv-enter,
+  .bv-count {
+    transform: none;
+    @starting-style {
+      transform: none;
+    }
+  }
+  .bv-chevron {
+    transition: none;
+  }
+}

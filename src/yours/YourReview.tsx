@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { turn } from '@/data/turn';
 import { AgentFrame } from '@/frame/AgentFrame';
+import './motion.css';
 import { type Choice, type Decisions, buildViews, initialDecisions, openChecks, settle } from './model/review';
 import { ProposalCard } from './ui/ProposalCard';
 import { type Outcome, Receipt } from './ui/Receipt';
