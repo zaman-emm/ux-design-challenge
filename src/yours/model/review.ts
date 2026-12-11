@@ -245,12 +245,13 @@ export function listJoin(items: string[]): string {
 }
 
 /** Plain-text before/after for one change, to paste into an email to faculty or keep. */
-export function beforeAfterText(view: ChangeView, d: Decisions, timezone: string): string {
+export function beforeAfterText(view: ChangeView, d: Decisions, timezone: string, made = true): string {
   const lines: string[] = [];
+  const keptBy = made ? '; kept by you' : '';
   const sentences = (v: SettingsView | PageView, indent: string) => {
     for (const h of v.hunks) {
       const where = h.hunk.section ? ` (under “${h.hunk.section}”)` : '';
-      if (d.undone[h.hunk.id]) {
+      if (made && d.undone[h.hunk.id]) {
         lines.push(`${indent}Left as is${where}: Bevel suggested “${h.hunk.after || '(remove it)'}”, you kept the original.`);
         continue;
       }
@@ -258,8 +259,8 @@ export function beforeAfterText(view: ChangeView, d: Decisions, timezone: string
         h.provenance.kind === 'asked'
           ? 'from your request'
           : h.provenance.kind === 'follows'
-            ? `${h.provenance.reason.replace(/^I /, 'Bevel ')}, not in the request; kept by you`
-            : 'added by Bevel, not in the request; kept by you';
+            ? `${h.provenance.reason.replace(/^I /, 'Bevel ')}, not in the request${keptBy}`
+            : `added by Bevel, not in the request${keptBy}`;
       lines.push(
         `${indent}Before${where}: ${h.hunk.before || '(nothing)'}`,
         `${indent}After:  ${h.hunk.after || '(removed)'}  [${origin}]`,
@@ -326,12 +327,16 @@ export interface Mismatch {
   hunk: HunkView;
   kind: 'stale' | 'missing';
   sourceId: string;
+  /** True when the whole change is off, not just this sentence. */
+  whole: boolean;
 }
 
 export function mismatchesFor(
   view: ChangeView,
   d: Decisions,
   sourceOn: (changeId: string) => boolean | undefined,
+  /** Is this change itself going ahead? A rejected page keeps its old sentences too. */
+  viewOn = true,
 ): Mismatch[] {
   if (view.type === 'delete') return [];
   const out: Mismatch[] = [];
@@ -340,9 +345,9 @@ export function mismatchesFor(
     if (p.kind !== 'follows' || p.changeId === view.id) continue;
     const on = sourceOn(p.changeId);
     if (on === undefined) continue;
-    const kept = !d.undone[h.hunk.id];
-    if (kept && !on) out.push({ hunk: h, kind: 'stale', sourceId: p.changeId });
-    if (!kept && on) out.push({ hunk: h, kind: 'missing', sourceId: p.changeId });
+    const kept = viewOn && !d.undone[h.hunk.id];
+    if (kept && !on) out.push({ hunk: h, kind: 'stale', sourceId: p.changeId, whole: false });
+    if (!kept && on) out.push({ hunk: h, kind: 'missing', sourceId: p.changeId, whole: !viewOn });
   }
   return out;
 }

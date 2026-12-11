@@ -111,6 +111,7 @@ export function ChangeRow(props: RowProps) {
             onChange={onChoice}
             danger={isDelete}
             labels={isDelete ? { approve: 'Delete', reject: 'Keep it' } : { approve: 'Approve', reject: 'Reject' }}
+            waiting={decisions.armed[view.id] ? openChecks(view, decisions).length : 0}
           />
         </div>
       </div>
@@ -316,7 +317,7 @@ function Interpretation({
           const step = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
           if (!step) return;
           e.preventDefault();
-          const i = options.findIndex((o) => o.value === picked);
+          const i = confirmed ? options.findIndex((o) => o.value === picked) : -1;
           const next = (i + step + options.length) % options.length;
           onPick(note.field, options[next].value);
           e.currentTarget.querySelectorAll<HTMLButtonElement>('[role="radio"]')[next]?.focus();
@@ -327,12 +328,14 @@ function Interpretation({
             key={o.value}
             type="button"
             role="radio"
-            tabIndex={picked === o.value ? 0 : -1}
-            aria-checked={picked === o.value}
+            tabIndex={(confirmed ? picked === o.value : o.mine) ? 0 : -1}
+            aria-checked={confirmed && picked === o.value}
             onClick={() => onPick(note.field, o.value)}
             className={cn(
               'rounded-lg border px-2.5 py-1.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-primary-500',
-              picked === o.value ? 'border-amber-600 bg-white ring-1 ring-amber-600' : 'border-amber-200 bg-white/60 hover:border-amber-400',
+              confirmed && picked === o.value
+                ? 'border-neutral-800 bg-white ring-1 ring-neutral-800'
+                : 'border-amber-300 bg-white hover:border-amber-500',
             )}
           >
             <span className="block text-[13px] font-medium text-neutral-900">{formatDue(o.value, timezone)}</span>

@@ -23,6 +23,7 @@ interface Props {
   onPick: (id: string, field: string, value: unknown) => void;
   onSave: () => void;
   onDismiss: () => void;
+  onKeepOnly: (changeId: string, hunkId: string) => void;
   sourceOn: (changeId: string) => boolean | undefined;
 }
 
@@ -35,8 +36,10 @@ export function ProposalCard(p: Props) {
   const t = tally(p.views, p.decisions);
   const courseCode = p.course.split(':')[0];
   const off = p.views
-    .filter((v) => p.decisions.choice[v.id] === 'approve')
-    .flatMap((v) => mismatchesFor(v, p.decisions, p.sourceOn).map((m) => ({ ...m, view: v })));
+    .filter((v) => p.decisions.choice[v.id] !== undefined)
+    .flatMap((v) =>
+      mismatchesFor(v, p.decisions, p.sourceOn, p.decisions.choice[v.id] === 'approve').map((m) => ({ ...m, view: v })),
+    );
   const canFinish = t.edits + t.deletes + t.skipped + t.kept > 0;
   return (
     <BevelCard>
@@ -91,10 +94,12 @@ export function ProposalCard(p: Props) {
                   : `${m.view.title} would still say “${changedPhrase(m.hunk.hunk.before, m.hunk.hunk.after, 'before')}”, but ${source} is changing.`}{' '}
                 <button
                   type="button"
-                  onClick={() => p.onKeepHunk(m.hunk.hunk.id, m.kind === 'missing')}
+                  onClick={() =>
+                    m.whole ? p.onKeepOnly(m.view.id, m.hunk.hunk.id) : p.onKeepHunk(m.hunk.hunk.id, m.kind === 'missing')
+                  }
                   className="underline underline-offset-2 hover:text-red-900"
                 >
-                  {m.kind === 'stale' ? 'Leave that sentence as is' : 'Update that sentence too'}
+                  {m.kind === 'stale' ? 'Leave that sentence as is' : m.whole ? 'Make just that edit' : 'Update that sentence too'}
                 </button>
               </p>
             );

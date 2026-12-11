@@ -21,6 +21,8 @@ interface Props {
   onSaveAgain: (id: string) => void;
   onBringBack: (id: string) => void;
   onKeepHunk: (hunkId: string, kept: boolean) => void;
+  /** Make just this one sentence of a change that isn't going ahead. */
+  onKeepOnly: (changeId: string, hunkId: string) => void;
   onStartOver: () => void;
 }
 
@@ -32,7 +34,7 @@ export function Receipt(p: Props) {
   const record = [
     `${p.course}`,
     `Changes made with Bevel, saved ${p.savedAt.toLocaleDateString('en-US', { dateStyle: 'medium' })} at ${time}. Not yet sent to Canvas.`,
-    ...done.map((v) => `\n[${label(p.outcomes[v.id], v)}]${p.outcomes[v.id] === 'saved' ? '' : ' Bevel suggested, not made:'} ${beforeAfterText(v, p.decisions, p.timezone)}`),
+    ...done.map((v) => `\n[${label(p.outcomes[v.id], v)}]${p.outcomes[v.id] === 'saved' ? '' : ' Bevel suggested, not made:'} ${beforeAfterText(v, p.decisions, p.timezone, p.outcomes[v.id] === 'saved')}`),
     ...p.waiting.map((v) => `\n[Waiting on you] ${beforeAfterText(v, p.decisions, p.timezone)}`),
   ].join('\n');
   const anySaved = done.some((v) => p.outcomes[v.id] === 'saved');
@@ -76,7 +78,7 @@ export function Receipt(p: Props) {
       <ul>
         {done.map((v) => {
           const o = p.outcomes[v.id];
-          const off = o === 'saved' ? mismatchesFor(v, p.decisions, sourceOn) : [];
+          const off = o === 'dismissed' ? [] : mismatchesFor(v, p.decisions, sourceOn, o === 'saved');
           return (
             <li key={v.id} className="flex items-start gap-3 border-t px-4 py-2.5 first:border-t-0">
               <OutcomeIcon outcome={o} view={v} />
@@ -88,7 +90,7 @@ export function Receipt(p: Props) {
                 <p className="text-xs text-neutral-600">{detail(o, v, p)}</p>
                 <RecordDetail
                   what={v.type === 'delete' ? 'what’s deleted' : 'before and after'}
-                  text={beforeAfterText(v, p.decisions, p.timezone)}
+                  text={beforeAfterText(v, p.decisions, p.timezone, o === 'saved')}
                   label={o === 'saved' ? undefined : 'Bevel suggested, not made'}
                 />
                 {off.map((m) => (
@@ -96,13 +98,13 @@ export function Receipt(p: Props) {
                     <AlertTriangle className="h-3.5 w-3.5" aria-hidden />
                     {m.kind === 'stale'
                       ? `This says “${changedPhrase(m.hunk.hunk.before, m.hunk.hunk.after, 'after')}”, but ${titleOf(m.sourceId)} isn’t changing.`
-                      : `This still says “${changedPhrase(m.hunk.hunk.before, m.hunk.hunk.after, 'before')}”, but ${titleOf(m.sourceId)} changed.`}
+                      : `The page still says “${changedPhrase(m.hunk.hunk.before, m.hunk.hunk.after, 'before')}”, but ${titleOf(m.sourceId)} changed.`}
                     <button
                       type="button"
-                      onClick={() => p.onKeepHunk(m.hunk.hunk.id, m.kind === 'missing')}
+                      onClick={() => (m.whole ? p.onKeepOnly(v.id, m.hunk.hunk.id) : p.onKeepHunk(m.hunk.hunk.id, m.kind === 'missing'))}
                       className="underline underline-offset-2 hover:text-red-900"
                     >
-                      {m.kind === 'stale' ? 'Put that sentence back too' : 'Update that sentence too'}
+                      {m.kind === 'stale' ? 'Put that sentence back too' : m.whole ? 'Save just that sentence' : 'Update that sentence too'}
                     </button>
                   </p>
                 ))}

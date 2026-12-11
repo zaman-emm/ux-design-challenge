@@ -43,6 +43,22 @@ export function YourReview() {
     );
   const pick = (id: string, field: string, value: unknown) =>
     setDecisions((d) => settle(views, { ...d, picks: { ...d.picks, [id]: { ...d.picks[id], [field]: value } } }));
+  // "Make just that edit": the person rejected a page, but one sentence on it has to move
+  // with a change that's going ahead. Approve the page with only that sentence.
+  const keepOnly = (changeId: string, hunkId: string) => {
+    const view = views.find((v) => v.id === changeId);
+    if (!view || view.type === 'delete') return;
+    setDecisions((d) => {
+      const undone = { ...d.undone };
+      const reviewed = { ...d.reviewed };
+      for (const h of view.hunks) {
+        undone[h.hunk.id] = h.hunk.id !== hunkId;
+        reviewed[h.hunk.id] = true;
+      }
+      return { ...d, undone, reviewed, choice: { ...d.choice, [changeId]: 'approve' } };
+    });
+    setOutcomes((o) => (o[changeId] ? { ...o, [changeId]: 'saved' } : o));
+  };
   const toggleOpen = (id: string) =>
     setOpen((s) => {
       const next = new Set(s);
@@ -112,6 +128,7 @@ export function YourReview() {
             onPick={pick}
             onSave={save}
             onDismiss={dismiss}
+            onKeepOnly={keepOnly}
             sourceOn={sourceOn}
           />
         )}
@@ -128,6 +145,7 @@ export function YourReview() {
             onSaveAgain={(id) => setOutcomes((o) => ({ ...o, [id]: 'saved' }))}
             onBringBack={bringBack}
             onKeepHunk={keepHunk}
+            onKeepOnly={keepOnly}
             onStartOver={reset}
           />
         )}

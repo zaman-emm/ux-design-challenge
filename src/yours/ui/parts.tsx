@@ -53,7 +53,10 @@ export function DecisionControl({
   labels,
   danger,
   title,
+  waiting = 0,
 }: {
+  /** Approve was pressed but questions are open: show it as pending. */
+  waiting?: number;
   value: Choice;
   onChange: (c: Choice) => void;
   labels: { approve: string; reject: string };
@@ -99,13 +102,14 @@ export function DecisionControl({
             className={cn(
               'inline-flex h-7 items-center gap-1 rounded-md px-2.5 text-xs font-medium whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary-500',
               !on && 'text-neutral-600 hover:text-foreground',
+              !on && o.id === 'approve' && waiting > 0 && 'bg-white text-primary-800 outline-1 outline-primary-400 outline-dashed',
               on && o.id === 'approve' && (danger ? 'bg-red-600 text-white shadow-sm' : 'bg-primary-700 text-white shadow-sm'),
               on && o.id === undefined && 'bg-white text-neutral-800 shadow-sm',
               on && o.id === 'reject' && 'bg-neutral-700 text-white shadow-sm',
             )}
           >
             <o.Icon className="h-3.5 w-3.5" aria-hidden />
-            {o.label}
+            {o.id === 'approve' && waiting > 0 ? `${o.label} · ${waiting} to check` : o.label}
           </button>
         );
       })}
