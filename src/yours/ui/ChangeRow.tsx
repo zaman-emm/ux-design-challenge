@@ -65,13 +65,13 @@ export function ChangeRow(props: RowProps) {
   return (
     <section
       aria-labelledby={`${uid}-title`}
-      className={cn('border-t first:border-t-0', isDelete && !rejected && 'bg-red-50/40', rejected && 'bg-neutral-50/80')}
+      className={cn('border-t transition-colors duration-200 first:border-t-0', isDelete && choice === 'approve' && 'bg-red-50/50', rejected && 'bg-neutral-50/80')}
     >
       <div className="flex items-start gap-3 px-4 py-3">
         <span
           className={cn(
             'mt-0.5 flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg',
-            isDelete ? 'bg-red-100 text-red-600' : 'bg-primary-50 text-primary-700',
+            isDelete ? (choice === 'approve' ? 'bg-red-100 text-red-600' : 'bg-neutral-100 text-neutral-600') : 'bg-primary-50 text-primary-700',
             rejected && 'bg-neutral-100 text-neutral-400',
           )}
         >
@@ -92,7 +92,7 @@ export function ChangeRow(props: RowProps) {
             >
               {view.type === 'delete' ? `Delete “${view.title}”` : view.title}
             </span>
-            <span className={cn('text-xs', isDelete && !rejected ? 'text-red-700' : 'text-muted-foreground')}>{kindLabel}</span>
+            <span className="text-xs text-muted-foreground">{kindLabel}</span>
             <span className="inline-flex items-center gap-0.5 self-center text-xs text-primary-700">
               {open ? 'Hide' : 'Details'}
               <ChevronDown className={cn('bv-chevron h-3.5 w-3.5', open && 'rotate-180')} aria-hidden />

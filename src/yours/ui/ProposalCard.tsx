@@ -119,14 +119,12 @@ export function ProposalCard(p: Props) {
             onClick={p.onSave}
             className={cn(
               'bv-press inline-flex h-8 items-center gap-1.5 rounded-md px-3.5 text-xs font-semibold shadow-sm disabled:cursor-not-allowed disabled:border disabled:border-dashed disabled:border-neutral-300 disabled:bg-transparent disabled:text-neutral-600 disabled:shadow-none',
-              t.deletes > 0
-                ? 'bg-red-600 text-white hover:bg-red-700'
-                : t.edits > 0
+              t.edits > 0 || t.deletes > 0
                   ? 'bg-primary-700 text-white hover:bg-primary-800'
                   : 'bg-neutral-800 text-white hover:bg-neutral-900',
             )}
           >
-            {t.deletes > 0 && <Trash2 className="h-3.5 w-3.5" aria-hidden />}
+            {t.deletes > 0 && <Trash2 className="h-3.5 w-3.5 text-red-200" aria-hidden />}
             {saveLabel(t)}
           </button>
           ) : (
