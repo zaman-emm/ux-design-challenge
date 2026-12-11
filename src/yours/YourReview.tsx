@@ -12,7 +12,7 @@ import { type Outcome, Receipt } from './ui/Receipt';
  */
 export function YourReview() {
   const views = useMemo(() => buildViews(turn), []);
-  const [decisions, setDecisions] = useState<Decisions>(() => initialDecisions(turn.changes));
+  const [decisions, setDecisions] = useState<Decisions>(() => initialDecisions(views));
   const [open, setOpen] = useState<Set<string>>(() => new Set());
   const [outcomes, setOutcomes] = useState<Record<string, Outcome>>({});
   const [savedAt, setSavedAt] = useState<Date | null>(null);
@@ -50,7 +50,7 @@ export function YourReview() {
   };
 
   const reset = () => {
-    setDecisions(initialDecisions(turn.changes));
+    setDecisions(initialDecisions(views));
     setOpen(new Set());
     setOutcomes({});
     setSavedAt(null);
@@ -70,6 +70,7 @@ export function YourReview() {
             savedAt={savedAt}
             onPutBack={(id) => setOutcomes((o) => ({ ...o, [id]: 'putBack' }))}
             onSaveAgain={(id) => setOutcomes((o) => ({ ...o, [id]: 'saved' }))}
+            onUndoHunk={(hunkId) => keepHunk(hunkId, false)}
             onStartOver={reset}
           />
         )}

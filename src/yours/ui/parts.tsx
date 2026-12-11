@@ -1,8 +1,7 @@
-import { Check, Clock, CornerDownRight, HelpCircle, Link2, Sparkles, X } from 'lucide-react';
-import { type ReactNode, useState } from 'react';
+import { Check, Clock, HelpCircle, X } from 'lucide-react';
+import { type KeyboardEvent, type ReactNode, useState } from 'react';
 import { cn } from '@/lib/cn';
 import type { Choice } from '../model/review';
-import type { Provenance } from '../model/provenance';
 import { type InlinePiece, inlineEdit } from '../model/textDiff';
 
 /** Bevel's mark: a square with its top-left corner cut, as in the logo. */
@@ -14,17 +13,34 @@ export function BevelMark({ className }: { className?: string }) {
   );
 }
 
+const CUT = 16;
 const CHAMFER = (n: number) => `polygon(${n}px 0, 100% 0, 100% 100%, 0 100%, 0 ${n}px)`;
 
-/** A card with the logo's cut corner. The border is drawn by a 1px outer layer. */
-export function BevelCard({ children, className, tone = 'default' }: { children: ReactNode; className?: string; tone?: 'default' | 'done' }) {
+/**
+ * A card with the logo's cut corner. The border is a 1px outer layer, and the cut is filled
+ * with a sliver of brand colour, like the bevelled edge the company is named for.
+ */
+export function BevelCard({
+  children,
+  className,
+  tone = 'default',
+}: {
+  children: ReactNode;
+  className?: string;
+  tone?: 'default' | 'done';
+}) {
   return (
-    <div className={cn('drop-shadow-[0_1px_2px_rgb(0_0_0/0.06)]', className)}>
+    <div className={cn('relative drop-shadow-[0_1px_2px_rgb(0_0_0/0.06)]', className)}>
+      <div
+        aria-hidden
+        className={cn('absolute top-0 left-0', tone === 'done' ? 'bg-emerald-500' : 'bg-primary-600')}
+        style={{ width: CUT - 3, height: CUT - 3, clipPath: 'polygon(0 0, 100% 0, 0 100%)' }}
+      />
       <div
         className={cn('rounded-xl p-px', tone === 'done' ? 'bg-emerald-200' : 'bg-neutral-200')}
-        style={{ clipPath: CHAMFER(14) }}
+        style={{ clipPath: CHAMFER(CUT) }}
       >
-        <div className="overflow-hidden rounded-[11px] bg-card" style={{ clipPath: CHAMFER(13.6) }}>
+        <div className="overflow-hidden rounded-[11px] bg-card" style={{ clipPath: CHAMFER(CUT - 0.4) }}>
           {children}
         </div>
       </div>
@@ -32,7 +48,10 @@ export function BevelCard({ children, className, tone = 'default' }: { children:
   );
 }
 
-/** The three-way decision on a change. Clicking the pressed option again clears it. */
+/**
+ * The three-way decision on a change, as a proper radio group: one tab stop, arrow keys move
+ * between the options.
+ */
 export function DecisionControl({
   value,
   onChange,
@@ -51,9 +70,24 @@ export function DecisionControl({
     { id: undefined, label: 'Not yet', Icon: Clock },
     { id: 'reject', label: labels.reject, Icon: X },
   ];
+  const current = options.findIndex((o) => o.id === value);
+  const move = (e: KeyboardEvent<HTMLDivElement>) => {
+    const step = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
+    if (!step) return;
+    e.preventDefault();
+    const next = (current + step + options.length) % options.length;
+    onChange(options[next].id);
+    const buttons = e.currentTarget.querySelectorAll<HTMLButtonElement>('[role="radio"]');
+    buttons[next]?.focus();
+  };
   return (
-    <div role="radiogroup" aria-label={`Decision for ${title}`} className="inline-flex rounded-lg border bg-muted/60 p-0.5">
-      {options.map((o) => {
+    <div
+      role="radiogroup"
+      aria-label={`Decision for ${title}`}
+      onKeyDown={move}
+      className="inline-flex rounded-lg border bg-muted/60 p-0.5"
+    >
+      {options.map((o, i) => {
         const on = value === o.id;
         return (
           <button
@@ -61,16 +95,14 @@ export function DecisionControl({
             type="button"
             role="radio"
             aria-checked={on}
-            onClick={(e) => {
-              e.stopPropagation();
-              onChange(o.id);
-            }}
+            tabIndex={i === current ? 0 : -1}
+            onClick={() => onChange(o.id)}
             className={cn(
-              'inline-flex h-7 items-center gap-1 rounded-md px-2.5 text-xs font-medium whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-primary-500',
-              !on && 'text-muted-foreground hover:text-foreground',
+              'inline-flex h-7 items-center gap-1 rounded-md px-2.5 text-xs font-medium whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary-500',
+              !on && 'text-neutral-600 hover:text-foreground',
               on && o.id === 'approve' && (danger ? 'bg-red-600 text-white shadow-sm' : 'bg-primary-700 text-white shadow-sm'),
-              on && o.id === undefined && 'bg-white text-foreground shadow-sm',
-              on && o.id === 'reject' && 'bg-white text-foreground shadow-sm',
+              on && o.id === undefined && 'bg-white text-amber-800 shadow-sm ring-1 ring-amber-300',
+              on && o.id === 'reject' && 'bg-neutral-700 text-white shadow-sm',
             )}
           >
             <o.Icon className="h-3.5 w-3.5" aria-hidden />
@@ -79,27 +111,6 @@ export function DecisionControl({
         );
       })}
     </div>
-  );
-}
-
-/** Where a sentence came from, in Bevel's own voice. */
-export function ProvenanceNote({ p, followsTitle }: { p: Provenance; followsTitle?: string }) {
-  if (p.kind === 'asked')
-    return (
-      <Note tone="sky" Icon={CornerDownRight} label="From your request">
-        This is the edit you asked for.
-      </Note>
-    );
-  if (p.kind === 'follows')
-    return (
-      <Note tone="slate" Icon={Link2} label={followsTitle ? `Goes with ${followsTitle}` : 'Goes with your request'}>
-        {p.reason}. You didn’t ask for this line, so I’m flagging it.
-      </Note>
-    );
-  return (
-    <Note tone="amber" Icon={Sparkles} label="I added this">
-      Your request didn’t mention it. Keep it only if it’s right.
-    </Note>
   );
 }
 
@@ -139,7 +150,7 @@ export function Note({
 /** A small rounded flag in a collapsed row. */
 export function Flag({ tone, children }: { tone: keyof typeof NOTE_TONES; children: ReactNode }) {
   return (
-    <span className={cn('inline-flex items-center gap-1 rounded-full border px-2 py-px text-[11px] font-medium', NOTE_TONES[tone])}>
+    <span className={cn('inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-medium', NOTE_TONES[tone])}>
       {children}
     </span>
   );

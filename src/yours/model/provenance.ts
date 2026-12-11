@@ -66,14 +66,14 @@ export function hunkProvenance(hunk: Hunk, change: ProposedChange, turn: AgentTu
     if (typeof due?.to === 'string' && mentions(hunk, other.title)) {
       const day = formatMonthDay(due.to, tz);
       if (hunk.after.includes(day) && !hunk.before.includes(day)) {
-        return { kind: 'follows', changeId: other.id, reason: `Matches ${other.title}’s new due date` };
+        return { kind: 'follows', changeId: other.id, reason: `I changed this to match ${other.title}’s new due date` };
       }
     }
   }
   // 2. A body edit on an assignment whose submission type changes is there to match it.
   if (change.kind === 'update_assignment' || change.kind === 'update_discussion') {
     if (change.fieldChanges.some((f) => f.field === 'submission_types')) {
-      return { kind: 'follows', changeId: change.id, reason: 'So the instructions match the new way to submit' };
+      return { kind: 'follows', changeId: change.id, reason: 'I reworded this so the instructions match the new way to submit' };
     }
   }
   // 3. Otherwise: do the new words come from the request?
@@ -113,8 +113,8 @@ export function interpretations(turn: AgentTurn): Interpretation[] {
       changeId: change.id,
       field: 'due_at',
       quote: 'due that Wednesday',
-      why: 'the Wednesday of the week Lab Report 1 is now due',
-      alternatives: [{ value: weekBefore, why: 'Week 3’s original Wednesday, when the overview says to post' }],
+      why: 'the Wednesday before Lab Report 1’s new due date',
+      alternatives: [{ value: weekBefore, why: 'Week 3’s own Wednesday, before Lab Report 1 moved' }],
     });
   }
   return out;

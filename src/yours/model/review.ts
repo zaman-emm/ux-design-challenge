@@ -2,7 +2,7 @@
  * The review's view model: everything the UI shows, derived once from the agent's turn, plus
  * the shape of the person's decisions.
  */
-import type { AgentTurn, ModuleDeletion, PageEdit, ProposedChange, TypedEdit } from '@/data/types';
+import type { AgentTurn, ModuleDeletion, PageEdit, TypedEdit } from '@/data/types';
 import { BODY_FIELDS, describeSetting, plural, type SettingLine } from './format';
 import { type Interpretation, interpretations, type Provenance, clauseFor, hunkProvenance } from './provenance';
 import { type BodyDiff, diffBodies, type Hunk } from './textDiff';
@@ -95,8 +95,11 @@ export function buildViews(turn: AgentTurn): ChangeView[] {
 
 /**
  * approve, reject, or not yet decided. Undecided changes are held: saving leaves them in the
- * card for later, so a person can check one with faculty and save the rest. Only a deletion
- * starts undecided; the three edits are what the person asked for, so they start approved.
+ * card for later, so a person can check one with faculty and save the rest.
+ *
+ * A change starts approved only when every part of it traces back to the request. Anything
+ * the agent guessed, added on its own, or that deletes content starts undecided, so nothing
+ * unconfirmed is saved by default.
  */
 export type Choice = 'approve' | 'reject' | undefined;
 
@@ -108,10 +111,20 @@ export interface Decisions {
   picks: Record<string, Record<string, unknown>>;
 }
 
-export function initialDecisions(changes: ProposedChange[]): Decisions {
+export function initialDecisions(views: ChangeView[]): Decisions {
   const choice: Record<string, Choice> = {};
-  for (const c of changes) choice[c.id] = c.kind === 'delete_module' ? undefined : 'approve';
+  for (const v of views) choice[v.id] = needsALook(v).length === 0 ? 'approve' : undefined;
   return { choice, undone: {}, picks: {} };
+}
+
+/** Why a change can't be approved on the agent's word alone. Empty when it can. */
+export function needsALook(v: ChangeView): string[] {
+  const reasons: string[] = [];
+  if (v.type === 'delete') reasons.push('it deletes content');
+  if (v.type === 'settings' && v.interpretation) reasons.push('I had to guess a date');
+  if (v.type !== 'delete' && v.hunks.some((h) => h.provenance.kind === 'unasked'))
+    reasons.push('I added a sentence you didn’t ask for');
+  return reasons;
 }
 
 export function keptHunks(view: SettingsView | PageView, d: Decisions): HunkView[] {
@@ -156,6 +169,7 @@ export function summarize(view: ChangeView, d: Decisions, timezone: string): str
       });
       const kept = keptHunks(view, d).length;
       if (kept > 0) parts.push(view.noun === 'Assignment' ? 'instructions reworded to match' : 'prompt reworded');
+      if (parts.length === 0) return 'Nothing changes';
       const text = parts.join(' · ');
       return text.charAt(0).toUpperCase() + text.slice(1);
     }
@@ -163,7 +177,7 @@ export function summarize(view: ChangeView, d: Decisions, timezone: string): str
       const kept = keptHunks(view, d);
       if (kept.length === 0) return 'Nothing on the page changes';
       const where = [...new Set(kept.map((h) => h.hunk.section).filter(Boolean))].map((s) => `“${s}”`);
-      return `${plural(kept.length, 'edit')}, under ${listJoin(where)}. Everything else on the page stays word for word.`;
+      return `${plural(kept.length, 'sentence')} change${kept.length === 1 ? 's' : ''}, under ${listJoin(where)}. The rest of the page stays word for word.`;
     }
     case 'delete': {
       const kinds = view.change.items.map((i) => ITEM_NOUNS[i.type]);
@@ -209,10 +223,27 @@ export function beforeAfterText(view: ChangeView, d: Decisions, timezone: string
   return lines.join('\n');
 }
 
-export function saveLabel(edits: number, deletes: number): string {
-  if (edits === 0 && deletes === 0) return 'Nothing approved yet';
+export function saveLabel(t: Tally): string {
+  const { edits, deletes } = t;
+  if (edits === 0 && deletes === 0) return t.skipped > 0 ? 'Finish without changes' : 'Nothing approved yet';
   const parts: string[] = [];
   if (edits > 0) parts.push(`Save ${plural(edits, 'change')}`);
   if (deletes > 0) parts.push(edits > 0 ? `delete ${plural(deletes, 'module')}` : `Delete ${plural(deletes, 'module')}`);
   return parts.join(' and ');
+}
+
+/**
+ * Saved sentences that were written to match another change the person has since rejected or
+ * put back. They now say something that isn't true (e.g. the old due date moved, the page
+ * still says the new one).
+ */
+export function outOfStep(
+  view: ChangeView,
+  d: Decisions,
+  isOff: (changeId: string) => boolean,
+): HunkView[] {
+  if (view.type === 'delete') return [];
+  return keptHunks(view, d).filter(
+    (h) => h.provenance.kind === 'follows' && h.provenance.changeId !== view.id && isOff(h.provenance.changeId),
+  );
 }

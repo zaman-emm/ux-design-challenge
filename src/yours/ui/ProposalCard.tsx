@@ -1,7 +1,7 @@
 import { Trash2 } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { plural, timezoneName } from '../model/format';
-import { type ChangeView, type Choice, type Decisions, saveLabel, tally } from '../model/review';
+import { type ChangeView, type Choice, type Decisions, type Tally, saveLabel, tally } from '../model/review';
 import { ChangeRow } from './ChangeRow';
 import { BevelCard, BevelMark } from './parts';
 
@@ -25,24 +25,23 @@ interface Props {
 
 export function ProposalCard(p: Props) {
   const t = tally(p.views, p.decisions);
-  const toSave = t.edits + t.deletes;
   const courseCode = p.course.split(':')[0];
+  const canFinish = t.edits + t.deletes + t.skipped > 0;
   return (
     <BevelCard>
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b bg-gradient-to-b from-primary-50/60 to-transparent px-4 py-3">
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b bg-gradient-to-b from-primary-50/70 to-transparent py-3 pr-4 pl-6">
         <div className="flex items-center gap-3">
           <BevelMark className="h-5 w-5 text-primary-700" />
           <div>
-            <h3 className="text-sm font-semibold">
-              {p.leftover ? `Still waiting on you` : p.title}
-            </h3>
+            <h3 className="text-sm font-semibold">{p.leftover ? 'Still waiting on you' : p.title}</h3>
             <p className="text-xs text-muted-foreground">
-              {plural(p.views.length, 'change')} to {courseCode} · Open one to see exactly what changes · Dates in{' '}
-              {timezoneName(p.timezone)}
+              {p.leftover
+                ? `${plural(p.views.length, 'change')} you held back. Decide when you’re ready.`
+                : `${plural(p.views.length, 'change')} to ${courseCode}. Open any one to see exactly what it does. Times are ${timezoneName(p.timezone)}.`}
             </p>
           </div>
         </div>
-        <Tally approved={t.edits + t.deletes} undecided={t.undecided} rejected={t.skipped} />
+        <TallyLine t={t} />
       </header>
 
       <div>
@@ -63,10 +62,10 @@ export function ProposalCard(p: Props) {
       </div>
 
       <footer className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t bg-muted/40 px-4 py-3">
-        <div className="min-w-0 text-xs leading-relaxed text-muted-foreground">
+        <div className="min-w-0 text-xs leading-relaxed text-neutral-600">
           <p>
-            <span className="font-medium text-neutral-800">Saving updates {courseCode} here in Bevel.</span> Nothing
-            reaches Canvas or students until the course is sent to Canvas.
+            <span className="font-semibold text-neutral-900">Saving keeps these in Bevel.</span> Nothing goes to Canvas or
+            students until you send the course.
           </p>
           <p>{afterSaveLine(t)}</p>
         </div>
@@ -74,21 +73,25 @@ export function ProposalCard(p: Props) {
           <button
             type="button"
             onClick={p.onDismiss}
-            className="h-8 rounded-md px-3 text-xs text-muted-foreground hover:bg-muted hover:text-foreground"
+            className="h-8 rounded-md px-3 text-xs text-neutral-600 hover:bg-muted hover:text-foreground"
           >
-            Dismiss all
+            {p.leftover ? 'Dismiss these' : 'Dismiss all'}
           </button>
           <button
             type="button"
-            disabled={toSave === 0}
+            disabled={!canFinish}
             onClick={p.onSave}
             className={cn(
-              'inline-flex h-8 items-center gap-1.5 rounded-md px-3.5 text-xs font-semibold text-white shadow-sm transition-colors disabled:cursor-not-allowed disabled:bg-neutral-300 disabled:shadow-none',
-              t.deletes > 0 ? 'bg-red-600 hover:bg-red-700' : 'bg-primary-700 hover:bg-primary-800',
+              'inline-flex h-8 items-center gap-1.5 rounded-md px-3.5 text-xs font-semibold shadow-sm transition-colors disabled:cursor-not-allowed disabled:border disabled:border-dashed disabled:border-neutral-300 disabled:bg-transparent disabled:text-neutral-600 disabled:shadow-none',
+              t.deletes > 0
+                ? 'bg-red-600 text-white hover:bg-red-700'
+                : t.edits > 0
+                  ? 'bg-primary-700 text-white hover:bg-primary-800'
+                  : 'bg-neutral-800 text-white hover:bg-neutral-900',
             )}
           >
             {t.deletes > 0 && <Trash2 className="h-3.5 w-3.5" aria-hidden />}
-            {saveLabel(t.edits, t.deletes)}
+            {saveLabel(t)}
           </button>
         </div>
       </footer>
@@ -96,34 +99,33 @@ export function ProposalCard(p: Props) {
   );
 }
 
-function afterSaveLine(t: ReturnType<typeof tally>): string {
+function afterSaveLine(t: Tally): string {
   const bits: string[] = [];
   if (t.undecided > 0) bits.push(`${plural(t.undecided, 'change')} you haven’t decided on will wait here`);
-  if (t.skipped > 0) bits.push(`${plural(t.skipped, 'rejected change')} will be dropped`);
-  if (bits.length === 0) return 'Edits can be put back afterwards.';
+  if (t.skipped > 0) bits.push(`${t.skipped} you rejected won’t change`);
+  if (bits.length === 0) return 'You can put any of them back afterwards.';
   const s = bits.join(', and ');
   return `${s.charAt(0).toUpperCase()}${s.slice(1)}.`;
 }
 
-function Tally({ approved, undecided, rejected }: { approved: number; undecided: number; rejected: number }) {
+/** Counts in the same words the buttons use. */
+function TallyLine({ t }: { t: Tally }) {
+  const items: { n: number; label: string; dot: string; text?: string }[] = [
+    { n: t.edits, label: 'to save', dot: 'bg-primary-600' },
+    { n: t.deletes, label: 'to delete', dot: 'bg-red-600' },
+    { n: t.undecided, label: 'not decided', dot: 'border-2 border-amber-500', text: 'font-medium text-amber-800' },
+    { n: t.skipped, label: 'rejected', dot: 'bg-neutral-400', text: 'text-neutral-600' },
+  ];
   return (
     <p className="flex items-center gap-3 text-xs" aria-live="polite">
-      <span className="inline-flex items-center gap-1.5">
-        <span className="h-2 w-2 rounded-full bg-primary-600" aria-hidden />
-        {approved} approved
-      </span>
-      {undecided > 0 && (
-        <span className="inline-flex items-center gap-1.5 font-medium text-amber-700">
-          <span className="h-2 w-2 rounded-full border-2 border-amber-500" aria-hidden />
-          {undecided} not decided
-        </span>
-      )}
-      {rejected > 0 && (
-        <span className="inline-flex items-center gap-1.5 text-muted-foreground">
-          <span className="h-2 w-2 rounded-full bg-neutral-300" aria-hidden />
-          {rejected} rejected
-        </span>
-      )}
+      {items
+        .filter((i) => i.n > 0)
+        .map((i) => (
+          <span key={i.label} className={cn('inline-flex items-center gap-1.5', i.text)}>
+            <span className={cn('h-2 w-2 rounded-full', i.dot)} aria-hidden />
+            {i.n} {i.label}
+          </span>
+        ))}
     </p>
   );
 }

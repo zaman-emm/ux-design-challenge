@@ -197,15 +197,42 @@ export function inlineEdit(before: string, after: string): InlinePiece[] {
   if (!after) return [{ type: 'removed', text: before }];
   // Word by word reads best when the edit is one or two swaps ("Paste" → "Upload"). Past
   // that it turns to confetti, so fall back to one swap of the whole changed middle.
-  const words = diffWords(before, after);
-  let runs = 0;
-  for (let i = 0; i < words.length; i++) {
-    if ((words[i].added || words[i].removed) && !(i > 0 && (words[i - 1].added || words[i - 1].removed))) runs++;
-  }
-  if (runs <= 2) {
-    return words.map((w) => ({ type: w.added ? 'added' : w.removed ? 'removed' : 'same', text: w.value }));
-  }
+  const pieces = coalesce(diffWords(before, after));
+  const runs = pieces.filter((x, i) => x.type !== 'same' && (i === 0 || pieces[i - 1].type === 'same')).length;
+  if (runs <= 2) return pieces;
   return swapMiddle(before, after);
+}
+
+/**
+ * Merge a word diff into readable runs: a removed and an added piece per run, and a lone
+ * shared "." or space between two edits counts as part of the edit, not as common text.
+ */
+function coalesce(parts: { value: string; added?: boolean; removed?: boolean }[]): InlinePiece[] {
+  const out: InlinePiece[] = [];
+  let rem = '';
+  let add = '';
+  const flush = () => {
+    if (rem) out.push({ type: 'removed', text: rem });
+    if (add) out.push({ type: 'added', text: add });
+    rem = '';
+    add = '';
+  };
+  parts.forEach((part, i) => {
+    if (part.removed) rem += part.value;
+    else if (part.added) add += part.value;
+    else {
+      const between = (rem || add) && i < parts.length - 1 && part.value.trim().length <= 1;
+      if (between) {
+        rem += part.value;
+        add += part.value;
+      } else {
+        flush();
+        out.push({ type: 'same', text: part.value });
+      }
+    }
+  });
+  flush();
+  return out;
 }
 
 function swapMiddle(before: string, after: string): InlinePiece[] {

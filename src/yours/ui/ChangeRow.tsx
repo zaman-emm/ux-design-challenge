@@ -3,18 +3,19 @@ import {
   CalendarClock,
   ChevronDown,
   ClipboardList,
+  CornerDownRight,
   Eye,
   FileText,
-  HelpCircle,
+  Link2,
   ListChecks,
   MessagesSquare,
   ShieldCheck,
   Sparkles,
   Trash2,
 } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { type ReactNode, useId } from 'react';
 import { cn } from '@/lib/cn';
-import { formatDayLong, formatDue, plural } from '../model/format';
+import { formatDayLong, formatDue } from '../model/format';
 import {
   type ChangeView,
   type Choice,
@@ -26,9 +27,11 @@ import {
   beforeAfterText,
   effectiveSettings,
   keptHunks,
+  needsALook,
+  outOfStep,
   summarize,
 } from '../model/review';
-import { CopyButton, DecisionControl, Flag, KeepToggle, Note, ProvenanceNote, Suggestion } from './parts';
+import { CopyButton, DecisionControl, Flag, KeepToggle, Note, Suggestion } from './parts';
 import { WholePage } from './WholePage';
 
 export interface RowProps {
@@ -48,56 +51,55 @@ const ICONS = { Assignment: ClipboardList, Discussion: MessagesSquare };
 export function ChangeRow(props: RowProps) {
   const { view, decisions, timezone, open, onToggleOpen, onChoice } = props;
   const choice = decisions.choice[view.id];
+  const rejected = choice === 'reject';
   const isDelete = view.type === 'delete';
   const Icon = view.type === 'settings' ? ICONS[view.noun] : view.type === 'page' ? FileText : Trash2;
   const kindLabel =
     view.type === 'settings' ? `${view.noun} settings` : view.type === 'page' ? 'Page text' : 'Delete a module';
-  const detailId = `detail-${view.id}`;
+  const uid = useId();
 
   return (
     <section
-      aria-label={view.title}
-      className={cn(
-        'border-t transition-colors first:border-t-0',
-        isDelete && 'bg-red-50/40',
-        choice === 'reject' && 'bg-neutral-50',
-      )}
+      aria-labelledby={`${uid}-title`}
+      className={cn('border-t first:border-t-0', isDelete && !rejected && 'bg-red-50/40', rejected && 'bg-neutral-50/80')}
     >
       <div className="flex items-start gap-3 px-4 py-3">
-        <button
-          type="button"
-          onClick={onToggleOpen}
-          aria-expanded={open}
-          aria-controls={detailId}
-          className="group flex min-w-0 flex-1 items-start gap-3 text-left focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary-500"
+        <span
+          className={cn(
+            'mt-0.5 flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg',
+            isDelete ? 'bg-red-100 text-red-600' : 'bg-primary-50 text-primary-700',
+            rejected && 'bg-neutral-100 text-neutral-400',
+          )}
         >
-          <span
-            className={cn(
-              'mt-0.5 flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg',
-              isDelete ? 'bg-red-100 text-red-600' : 'bg-primary-50 text-primary-700',
-              choice === 'reject' && 'bg-neutral-100 text-neutral-400',
-            )}
+          <Icon className="h-4 w-4" aria-hidden />
+        </span>
+        <div className="min-w-0 flex-1">
+          <button
+            type="button"
+            onClick={onToggleOpen}
+            aria-expanded={open}
+            aria-controls={`${uid}-detail`}
+            aria-describedby={`${uid}-summary`}
+            className="group inline-flex max-w-full items-baseline gap-x-2 rounded text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500"
           >
-            <Icon className="h-4 w-4" aria-hidden />
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="flex flex-wrap items-baseline gap-x-2">
-              <span className={cn('text-sm font-semibold', choice === 'reject' && 'text-muted-foreground line-through decoration-neutral-300')}>
-                {view.type === 'delete' ? `Delete “${view.title}”` : view.title}
-              </span>
-              <span className={cn('text-xs', isDelete ? 'text-red-700' : 'text-muted-foreground')}>{kindLabel}</span>
+            <span
+              id={`${uid}-title`}
+              className={cn('text-sm font-semibold group-hover:underline group-hover:decoration-neutral-300 group-hover:underline-offset-2', rejected && 'text-muted-foreground')}
+            >
+              {view.type === 'delete' ? `Delete “${view.title}”` : view.title}
             </span>
-            <span className={cn('mt-0.5 block text-[13px] leading-snug', choice === 'reject' ? 'text-muted-foreground' : 'text-neutral-700')}>
-              {choice === 'reject' ? rejectedLine(view) : summarize(view, decisions, timezone)}
+            <span className={cn('text-xs', isDelete && !rejected ? 'text-red-700' : 'text-muted-foreground')}>{kindLabel}</span>
+            <span className="inline-flex items-center gap-0.5 self-center text-xs text-primary-700">
+              {open ? 'Hide' : 'Details'}
+              <ChevronDown className={cn('h-3.5 w-3.5 transition-transform', open && 'rotate-180')} aria-hidden />
             </span>
-            {choice !== 'reject' && <RowFlags {...props} />}
-          </span>
-          <ChevronDown
-            className={cn('mt-1.5 h-4 w-4 flex-shrink-0 text-muted-foreground transition-transform group-hover:text-foreground', open && 'rotate-180')}
-            aria-hidden
-          />
-          <span className="sr-only">{open ? 'Hide details' : 'Show details'}</span>
-        </button>
+          </button>
+          <p id={`${uid}-summary`} className={cn('mt-0.5 text-[13px] leading-snug', rejected ? 'text-muted-foreground' : 'text-neutral-700')}>
+            <span className={cn(rejected && 'line-through decoration-neutral-300')}>{summarize(view, decisions, timezone)}</span>
+            {rejected && <span className="ml-2 text-xs font-medium text-neutral-600 no-underline">· Won’t change</span>}
+          </p>
+          {!rejected && <RowFlags {...props} />}
+        </div>
         <div className="flex-shrink-0 pt-0.5">
           <DecisionControl
             title={view.title}
@@ -110,13 +112,13 @@ export function ChangeRow(props: RowProps) {
       </div>
 
       {open && (
-        <div id={detailId} className="pr-4 pb-4 pl-[3.75rem]">
+        <div id={`${uid}-detail`} className="pr-4 pb-4 pl-[3.75rem]">
           {view.clause && <Asked clause={view.clause} />}
           {view.type === 'settings' && <SettingsDetail {...props} view={view} />}
           {view.type === 'page' && <PageDetail {...props} view={view} />}
           {view.type === 'delete' && <DeleteDetail {...props} view={view} />}
-          <div className="mt-3 flex items-center justify-end">
-            <CopyButton text={beforeAfterText(view, decisions, timezone)} label="Copy before & after for faculty" />
+          <div className="mt-3 flex justify-end">
+            <CopyButton text={beforeAfterText(view, decisions, timezone)} label="Copy the before and after, to send to faculty" />
           </div>
         </div>
       )}
@@ -124,15 +126,18 @@ export function ChangeRow(props: RowProps) {
   );
 }
 
-function rejectedLine(view: ChangeView): string {
-  if (view.type === 'delete') return 'Rejected. The module and everything in it stay.';
-  return 'Rejected. Nothing here changes.';
-}
-
-/** Small flags under the summary: what deserves a second look, before opening anything. */
-function RowFlags({ view, all, decisions }: RowProps) {
+/** Flags under the summary: why this one wants a look, before anything is opened. */
+function RowFlags({ view, decisions }: RowProps) {
   const flags: ReactNode[] = [];
-  if (view.type === 'settings' || view.type === 'page') {
+  const undecided = decisions.choice[view.id] === undefined;
+  if (view.type === 'settings' && view.interpretation)
+    flags.push(
+      <Flag key="guess" tone="amber">
+        <CalendarClock className="h-3 w-3" aria-hidden />
+        Check the due date: I had to guess
+      </Flag>,
+    );
+  if (view.type !== 'delete') {
     const kept = keptHunks(view, decisions);
     const added = kept.filter((h) => h.provenance.kind === 'unasked').length;
     const follows = kept.filter((h) => h.provenance.kind === 'follows').length;
@@ -140,114 +145,101 @@ function RowFlags({ view, all, decisions }: RowProps) {
       flags.push(
         <Flag key="added" tone="amber">
           <Sparkles className="h-3 w-3" aria-hidden />
-          {added === 1 ? '1 sentence I added' : `${added} sentences I added`}
+          {added === 1 ? 'Check 1 sentence I added' : `Check ${added} sentences I added`}
         </Flag>,
       );
     if (follows > 0)
       flags.push(
         <Flag key="follows" tone="slate">
-          {follows === 1 ? '1 extra edit to match' : `${follows} extra edits to match`}
+          <Link2 className="h-3 w-3" aria-hidden />
+          {follows === 1 ? '1 sentence changed to match' : `${follows} sentences changed to match`}
         </Flag>,
       );
-    const stale = staleHunks(view, all, decisions);
-    if (stale.length > 0)
+    if (outOfStep(view, decisions, (id) => decisions.choice[id] === 'reject').length > 0)
       flags.push(
         <Flag key="stale" tone="red">
           <AlertTriangle className="h-3 w-3" aria-hidden />
-          Out of step with a rejected change
+          Out of step with a change you rejected
         </Flag>,
       );
   }
-  if (view.type === 'settings' && view.interpretation && !(view.id in decisions.picks)) {
-    flags.push(
-      <Flag key="guess" tone="violet">
-        <HelpCircle className="h-3 w-3" aria-hidden />
-        1 date I had to guess
-      </Flag>,
-    );
-  }
-  if (view.type === 'delete') {
+  if (view.type === 'delete')
     flags.push(
       <Flag key="perm" tone="red">
         <AlertTriangle className="h-3 w-3" aria-hidden />
-        Can’t be undone
+        Permanent once sent to Canvas
       </Flag>,
     );
-  }
   if (flags.length === 0) return null;
-  return <span className="mt-1.5 flex flex-wrap gap-1.5">{flags}</span>;
-}
-
-/** Kept sentences that follow from a change the person rejected: they'd now be wrong. */
-function staleHunks(view: SettingsView | PageView, all: ChangeView[], d: Decisions): HunkView[] {
-  return keptHunks(view, d).filter(
-    (h) => h.provenance.kind === 'follows' && h.provenance.changeId !== view.id && d.choice[h.provenance.changeId] === 'reject' && all.length > 0,
+  return (
+    <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+      {undecided && needsALook(view).length > 0 && (
+        <span className="text-xs font-medium text-amber-800">Waiting on you:</span>
+      )}
+      {flags}
+    </div>
   );
 }
 
 function Asked({ clause }: { clause: string }) {
   return (
     <figure className="mb-3 border-l-2 border-primary-300 pl-3">
-      <figcaption className="text-[11px] font-medium tracking-wide text-primary-700 uppercase">You asked</figcaption>
+      <figcaption className="text-[11px] font-semibold tracking-wide text-primary-700 uppercase">You asked</figcaption>
       <blockquote className="text-[13px] text-neutral-600 italic">“{clause}”</blockquote>
     </figure>
   );
 }
 
-function SettingsDetail({ view, decisions, timezone, onKeepHunk, onPick }: RowProps & { view: SettingsView }) {
+function SettingsDetail({ view, all, decisions, timezone, onKeepHunk, onPick }: RowProps & { view: SettingsView }) {
   const lines = effectiveSettings(view, decisions, timezone);
   const rejected = decisions.choice[view.id] === 'reject';
   return (
     <div className="space-y-3">
-      <div className="overflow-hidden rounded-lg border">
-        <div className="grid grid-cols-[7rem_minmax(0,1fr)_minmax(0,1fr)] border-b bg-muted/50 px-3 py-1.5 text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
-          <span>Setting</span>
-          <span>Now</span>
-          <span>{rejected ? 'Stays' : 'After you save'}</span>
-        </div>
-        {lines.map((s) => (
-          <div key={s.field} className="grid grid-cols-[7rem_minmax(0,1fr)_minmax(0,1fr)] items-baseline border-b px-3 py-2 text-[13px] last:border-b-0">
-            <span className="text-muted-foreground">{s.label}</span>
-            <span className={cn('text-neutral-500', !rejected && 'line-through decoration-neutral-300')}>{s.before}</span>
-            <span className={cn('font-medium', rejected && 'font-normal text-muted-foreground')}>
-              {rejected ? s.before : s.after}
-              {s.note && !rejected && <span className="ml-2 text-xs font-normal text-muted-foreground">{s.note}</span>}
-            </span>
-          </div>
-        ))}
-      </div>
-
-      {view.interpretation && (
-        <Interpretation view={view} decisions={decisions} timezone={timezone} onPick={onPick} />
-      )}
-
-      {view.hunks.length > 0 && (
-        <div className="space-y-2">
-          <p className="text-xs font-medium text-neutral-700">
-            {view.noun === 'Assignment' ? 'Instructions students read' : 'Prompt students read'}
-          </p>
-          {view.hunks.map((h) => (
-            <HunkRow key={h.hunk.id} h={h} decisions={decisions} onKeep={onKeepHunk} />
+      <table className="w-full overflow-hidden rounded-lg text-[13px] ring-1 ring-border">
+        <thead className="bg-muted/50 text-left text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">
+          <tr>
+            <th scope="col" className="w-28 px-3 py-1.5 font-semibold">Setting</th>
+            <th scope="col" className="px-3 py-1.5 font-semibold">Now</th>
+            <th scope="col" className="px-3 py-1.5 font-semibold">{rejected ? 'Stays' : 'After you save'}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {lines.map((s) => (
+            <tr key={s.field} className="border-t">
+              <th scope="row" className="px-3 py-2 text-left font-normal text-muted-foreground">{s.label}</th>
+              <td className="px-3 py-2 text-neutral-500">{s.before}</td>
+              <td className={cn('px-3 py-2 font-medium', rejected && 'font-normal text-muted-foreground')}>
+                {rejected ? s.before : s.after}
+                {s.note && !rejected && <span className="ml-2 text-xs font-normal text-muted-foreground">{s.note}</span>}
+              </td>
+            </tr>
           ))}
-        </div>
-      )}
-      {view.hunks.length === 0 && view.body.totalLines > 0 && (
+        </tbody>
+      </table>
+
+      {view.interpretation && <Interpretation view={view} decisions={decisions} timezone={timezone} onPick={onPick} />}
+
+      {view.hunks.length > 0 ? (
+        <Sentences
+          heading={view.noun === 'Assignment' ? 'Instructions students read' : 'Prompt students read'}
+          view={view}
+          all={all}
+          decisions={decisions}
+          onKeep={onKeepHunk}
+        />
+      ) : (
         <p className="text-xs text-muted-foreground">
-          The {view.noun === 'Assignment' ? 'instructions' : 'discussion prompt'} don’t change.
+          The {view.noun === 'Assignment' ? 'instructions stay' : 'discussion prompt stays'} the same.
         </p>
       )}
 
-      {view.published && <StudentsLine />}
+      {view.published && (
+        <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+          <Eye className="h-3.5 w-3.5" aria-hidden />
+          Published, so students will see this once the course is sent to Canvas.
+        </p>
+      )}
     </div>
-  );
-}
-
-function StudentsLine() {
-  return (
-    <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-      <Eye className="h-3.5 w-3.5" aria-hidden />
-      Published, so students will see this once the course is sent to Canvas.
-    </p>
   );
 }
 
@@ -268,11 +260,11 @@ function Interpretation({
   const picked = (decisions.picks[view.id]?.[note.field] as string | undefined) ?? agentValue;
   const options = [{ value: agentValue, why: note.why, mine: true }, ...note.alternatives.map((a) => ({ ...a, mine: false }))];
   return (
-    <Note tone="violet" Icon={CalendarClock} label={`I had to guess: “${note.quote}”`}>
+    <Note tone="amber" Icon={CalendarClock} label={`I had to guess what “${note.quote}” means`}>
       <p>
-        I read it as {formatDayLong(agentValue, timezone)}, {note.why}. Pick the one the professor meant:
+        I went with {formatDayLong(agentValue, timezone)}, {note.why}. Pick the one the professor meant:
       </p>
-      <div className="mt-2 flex flex-wrap gap-2" role="radiogroup" aria-label="Due date">
+      <div className="mt-2 flex flex-wrap gap-2" role="radiogroup" aria-label="Due date for the discussion">
         {options.map((o) => (
           <button
             key={o.value}
@@ -281,12 +273,15 @@ function Interpretation({
             aria-checked={picked === o.value}
             onClick={() => onPick(note.field, o.value)}
             className={cn(
-              'rounded-lg border px-2.5 py-1.5 text-left transition-colors',
-              picked === o.value ? 'border-violet-500 bg-white ring-1 ring-violet-500' : 'border-violet-200 bg-white/60 hover:border-violet-400',
+              'rounded-lg border px-2.5 py-1.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-primary-500',
+              picked === o.value ? 'border-amber-600 bg-white ring-1 ring-amber-600' : 'border-amber-200 bg-white/60 hover:border-amber-400',
             )}
           >
             <span className="block text-[13px] font-medium text-neutral-900">{formatDue(o.value, timezone)}</span>
-            <span className="block text-[11px] text-neutral-600">{o.mine ? 'My pick: ' : ''}{o.why}</span>
+            <span className="block text-[11px] text-neutral-600">
+              {o.mine ? 'My guess: ' : ''}
+              {o.why}
+            </span>
           </button>
         ))}
       </div>
@@ -294,40 +289,101 @@ function Interpretation({
   );
 }
 
-function HunkRow({
-  h,
+/** The changed sentences of a body, each with where it came from and keep / leave as is. */
+function Sentences({
+  heading,
+  view,
+  all,
   decisions,
   onKeep,
-  followsTitle,
-  stale,
 }: {
-  h: HunkView;
+  heading?: string;
+  view: SettingsView | PageView;
+  all: ChangeView[];
   decisions: Decisions;
   onKeep: (id: string, kept: boolean) => void;
-  followsTitle?: string;
-  stale?: boolean;
 }) {
-  const kept = !decisions.undone[h.hunk.id];
+  const stale = new Set(outOfStep(view, decisions, (id) => decisions.choice[id] === 'reject').map((h) => h.hunk.id));
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)_15rem] gap-3 rounded-lg border bg-white p-3">
-      <div className="min-w-0">
-        {h.hunk.section && <p className="mb-1 text-[11px] text-muted-foreground">Under “{h.hunk.section}”</p>}
-        <p className="text-[14px] leading-relaxed">
-          <Suggestion before={h.hunk.before} after={h.hunk.after} kept={kept} />
-        </p>
-        <div className="mt-2">
-          <KeepToggle kept={kept} onChange={(k) => onKeep(h.hunk.id, k)} />
-        </div>
-      </div>
-      <div className="space-y-2">
-        <ProvenanceNote p={h.provenance} followsTitle={followsTitle} />
-        {stale && kept && (
-          <Note tone="red" Icon={AlertTriangle} label="This no longer matches">
-            You rejected the change this goes with, so this line would be wrong. Leave it as is?
-          </Note>
-        )}
-      </div>
+    <div className="overflow-hidden rounded-lg ring-1 ring-border">
+      {heading && (
+        <p className="bg-muted/50 px-3 py-1.5 text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">{heading}</p>
+      )}
+      <ul className="divide-y bg-white">
+        {view.hunks.map((h) => (
+          <SentenceRow
+            key={h.hunk.id}
+            h={h}
+            kept={!decisions.undone[h.hunk.id]}
+            stale={stale.has(h.hunk.id)}
+            followsTitle={followsTitle(h, all)}
+            onKeep={(k) => onKeep(h.hunk.id, k)}
+          />
+        ))}
+      </ul>
     </div>
+  );
+}
+
+function SentenceRow({
+  h,
+  kept,
+  stale,
+  followsTitle,
+  onKeep,
+}: {
+  h: HunkView;
+  kept: boolean;
+  stale: boolean;
+  followsTitle?: string;
+  onKeep: (kept: boolean) => void;
+}) {
+  return (
+    <li className="px-3 py-2.5">
+      <div className="flex items-start gap-3">
+        <div className="min-w-0 flex-1">
+          {h.hunk.section && <p className="text-[11px] text-muted-foreground">Under “{h.hunk.section}”</p>}
+          <p className="text-[14px] leading-relaxed">
+            <Suggestion before={h.hunk.before} after={h.hunk.after} kept={kept} />
+          </p>
+          <Origin h={h} />
+          {stale && kept && (
+            <p className="mt-1 flex items-center gap-1.5 text-xs font-medium text-red-700">
+              <AlertTriangle className="h-3.5 w-3.5" aria-hidden />
+              You rejected {followsTitle ?? 'the change this goes with'}, so this would be wrong.
+              <button type="button" onClick={() => onKeep(false)} className="underline underline-offset-2 hover:text-red-900">
+                Leave this sentence as is
+              </button>
+            </p>
+          )}
+        </div>
+        <KeepToggle kept={kept} onChange={onKeep} />
+      </div>
+    </li>
+  );
+}
+
+function Origin({ h }: { h: HunkView }) {
+  const p = h.provenance;
+  if (p.kind === 'asked')
+    return (
+      <p className="mt-1 flex items-center gap-1.5 text-xs text-primary-800">
+        <CornerDownRight className="h-3.5 w-3.5" aria-hidden />
+        From your request
+      </p>
+    );
+  if (p.kind === 'follows')
+    return (
+      <p className="mt-1 flex items-center gap-1.5 text-xs text-neutral-600">
+        <Link2 className="h-3.5 w-3.5" aria-hidden />
+        {p.reason}. You didn’t ask for this.
+      </p>
+    );
+  return (
+    <p className="mt-1 flex items-center gap-1.5 text-xs font-medium text-amber-800">
+      <Sparkles className="h-3.5 w-3.5" aria-hidden />
+      I added this. Your request didn’t mention it, so keep it only if it’s right.
+    </p>
   );
 }
 
@@ -337,27 +393,13 @@ function followsTitle(h: HunkView, all: ChangeView[]): string | undefined {
 }
 
 function PageDetail({ view, all, decisions, onKeepHunk }: RowProps & { view: PageView }) {
-  const stale = new Set(staleHunks(view, all, decisions).map((h) => h.hunk.id));
   return (
     <div className="space-y-2">
-      <p className="text-xs text-neutral-700">
-        <span className="font-medium">All {plural(view.hunks.length, 'edit')} are below.</span> The other{' '}
-        {view.body.totalLines - view.body.changedLines} lines of the page stay word for word.
-      </p>
-      {view.hunks.map((h) => (
-        <HunkRow
-          key={h.hunk.id}
-          h={h}
-          decisions={decisions}
-          onKeep={onKeepHunk}
-          stale={stale.has(h.hunk.id)}
-          followsTitle={followsTitle(h, all)}
-        />
-      ))}
+      <Sentences view={view} all={all} decisions={decisions} onKeep={onKeepHunk} />
       {view.body.sameStructure && (
         <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
           <ListChecks className="h-3.5 w-3.5" aria-hidden />
-          Headings, lists and paragraphs stay the same. Only wording changes.
+          Headings, lists and links stay the same. Only the wording above changes.
         </p>
       )}
       <WholePage view={view} decisions={decisions} />
@@ -368,10 +410,10 @@ function PageDetail({ view, all, decisions, onKeepHunk }: RowProps & { view: Pag
 function DeleteDetail({ view }: RowProps & { view: DeleteView }) {
   const items = view.change.items;
   return (
-    <div className="space-y-3">
-      <div className="rounded-lg border border-red-200 bg-white">
-        <p className="border-b border-red-100 px-3 py-2 text-[13px] font-medium text-red-900">
-          These {items.length} items are deleted with the module:
+    <div className="space-y-2">
+      <div className="overflow-hidden rounded-lg bg-white ring-1 ring-red-200">
+        <p className="border-b border-red-100 bg-red-50/60 px-3 py-1.5 text-[11px] font-semibold tracking-wide text-red-800 uppercase">
+          Deleted with the module
         </p>
         <ul className="divide-y divide-red-50">
           {items.map((item) => {
@@ -390,15 +432,21 @@ function DeleteDetail({ view }: RowProps & { view: DeleteView }) {
         </ul>
       </div>
       {view.namesakes.length > 0 && (
-        <Note tone="green" Icon={ShieldCheck} label="Your spring items aren’t touched">
-          {view.namesakes.join(' and ')} in this term’s Week 3 have similar names, but they stay. They’re the
-          ones being updated above.
-        </Note>
+        <p className="flex items-start gap-1.5 text-xs text-emerald-800">
+          <ShieldCheck className="mt-px h-3.5 w-3.5 flex-shrink-0" aria-hidden />
+          <span>
+            <strong className="font-semibold">Your spring {view.namesakes.join(' and ')} aren’t touched.</strong> They have
+            similar names, but they’re in Week 3: Experimental Design and are the ones being updated above.
+          </span>
+        </p>
       )}
-      <Note tone="red" Icon={AlertTriangle} label="You can’t undo this from Bevel">
-        If students handed in work to these last term, it goes with them. Choose “Not yet” if you want to check
-        first.
-      </Note>
+      <p className="flex items-start gap-1.5 text-xs text-red-800">
+        <AlertTriangle className="mt-px h-3.5 w-3.5 flex-shrink-0" aria-hidden />
+        <span>
+          <strong className="font-semibold">Once the course is sent to Canvas, this can’t be undone.</strong> If students
+          handed in work to these last term, it goes too. Pick “Not yet” to check first.
+        </span>
+      </p>
     </div>
   );
 }
