@@ -195,11 +195,21 @@ export function effectiveSettings(view: SettingsView, d: Decisions, timezone: st
     .map((f) => describeSetting(f.field, f.from, f.field in picks ? picks[f.field] : f.to, timezone));
 }
 
+/** Did the person choose to leave this one setting as it is, while approving the rest? */
+export function settingLeft(view: ChangeView, d: Decisions, field: string): boolean {
+  if (view.type !== 'settings') return false;
+  const f = view.change.fieldChanges.find((c) => c.field === field);
+  const picks = d.picks[view.id] ?? {};
+  return !!f && field in picks && JSON.stringify(picks[field]) === JSON.stringify(f.from);
+}
+
 /** One line that says what a change does, in the person's terms. */
 export function summarize(view: ChangeView, d: Decisions, timezone: string): string {
   switch (view.type) {
     case 'settings': {
-      const parts = effectiveSettings(view, d, timezone).map((s) => {
+      const parts = effectiveSettings(view, d, timezone)
+        .filter((s) => !settingLeft(view, d, s.field))
+        .map((s) => {
         if (s.field === 'due_at') return s.after === 'No due date' ? 'no due date' : `due ${s.after}`;
         if (s.field === 'submission_types') return `students ${s.after.toLowerCase()}`;
         return s.after.charAt(0).toLowerCase() + s.after.slice(1);
@@ -273,6 +283,10 @@ export function beforeAfterText(view: ChangeView, d: Decisions, timezone: string
       const picks = d.picks[view.id] ?? {};
       const agent = describeSettingsAsProposed(view, timezone);
       effectiveSettings(view, d, timezone).forEach((s, i) => {
+        if (settingLeft(view, d, s.field)) {
+          lines.push(`  ${s.label}: ${s.before}, left as is [Bevel suggested ${agent[i]?.after}; you kept it]`);
+          return;
+        }
         const overridden = s.field in picks && agent[i]?.after !== s.after;
         const guessed = view.interpretation?.field === s.field && !overridden;
         const confirmed = s.field in picks;

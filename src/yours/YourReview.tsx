@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { turn } from '@/data/turn';
 import { AgentFrame } from '@/frame/AgentFrame';
 import './motion.css';
-import { type Choice, type Decisions, buildViews, initialDecisions, openChecks, settle } from './model/review';
+import { type Choice, type Decisions, buildViews, initialDecisions, openChecks, settingLeft, settle } from './model/review';
 import { ProposalCard } from './ui/ProposalCard';
 import { type Outcome, Receipt } from './ui/Receipt';
 
@@ -22,6 +22,9 @@ export function YourReview() {
   const pending = views.filter((v) => !outcomes[v.id]);
   /** Is a change going ahead? Saved counts; otherwise it's the pending decision. */
   const sourceOn = (id: string): boolean | undefined => {
+    // Linked sentences follow a due date: if that date is left as is, the change doesn't move it.
+    const v = views.find((x) => x.id === id);
+    if (v && settingLeft(v, decisions, 'due_at')) return false;
     const o = outcomes[id];
     if (o) return o === 'saved';
     const c = decisions.choice[id];

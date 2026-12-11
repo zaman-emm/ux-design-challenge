@@ -31,6 +31,7 @@ import {
   mismatchesFor,
   openChecks,
   type Mismatch,
+  settingLeft,
   summarize,
 } from '../model/review';
 import { CopyButton, DecisionControl, Flag, KeepToggle, Note, Suggestion } from './parts';
@@ -216,32 +217,76 @@ function Asked({ clause }: { clause: string }) {
 
 function SettingsDetail({ view, all, decisions, timezone, onKeepHunk, onPick, sourceOn }: RowProps & { view: SettingsView }) {
   const lines = effectiveSettings(view, decisions, timezone);
+  const proposed = effectiveSettings(view, { ...decisions, picks: {} }, timezone);
   const rejected = decisions.choice[view.id] === 'reject';
+  const fieldTo = (f: string) => view.change.fieldChanges.find((c) => c.field === f)?.to;
+  const fieldFrom = (f: string) => view.change.fieldChanges.find((c) => c.field === f)?.from;
   return (
     <div className="space-y-3">
-      <table className="w-full overflow-hidden rounded-lg text-[13px] ring-1 ring-border">
+      <table className="w-full table-fixed overflow-hidden rounded-lg text-[13px] ring-1 ring-border">
         <thead className="bg-muted/50 text-left text-xs text-muted-foreground">
           <tr>
-            <th scope="col" className="w-28 px-3 py-1.5 font-medium">Setting</th>
-            <th scope="col" className="px-3 py-1.5 font-medium">Now</th>
+            <th scope="col" className="w-24 px-3 py-1.5 font-medium">Setting</th>
+            <th scope="col" className="w-[30%] px-3 py-1.5 font-medium">Now</th>
             <th scope="col" className="px-3 py-1.5 font-medium">{rejected ? 'Stays' : 'After you save'}</th>
+            {!rejected && (
+              <th scope="col" className="w-44 px-3 py-1.5 text-right font-medium">
+                <span className="sr-only">Keep or leave this setting</span>
+              </th>
+            )}
           </tr>
         </thead>
         <tbody>
-          {lines.map((s) => (
-            <tr key={s.field} className="border-t">
-              <th scope="row" className="px-3 py-2 text-left font-normal text-muted-foreground">{s.label}</th>
-              <td className="px-3 py-2 text-neutral-500">{s.before}</td>
-              <td className={cn('px-3 py-2 font-medium', rejected && 'font-normal text-muted-foreground')}>
-                {rejected ? s.before : s.after}
-                {s.note && !rejected && <span className="ml-2 text-xs font-normal text-muted-foreground">{s.note}</span>}
-              </td>
-            </tr>
-          ))}
+          {lines.map((s) => {
+            const left = settingLeft(view, decisions, s.field);
+            const asked = proposed.find((p) => p.field === s.field);
+            const own = view.interpretation?.field === s.field;
+            return (
+              <tr key={s.field} className="border-t">
+                <th scope="row" className="px-3 py-2 text-left font-normal text-muted-foreground">{s.label}</th>
+                <td className="px-3 py-2 text-neutral-500">{s.before}</td>
+                <td className={cn('px-3 py-2 font-medium', (rejected || left) && 'font-normal text-muted-foreground')}>
+                  {rejected ? s.before : left ? (
+                    <>
+                      Stays as it is
+                      <span className="ml-2 text-xs">
+                        I suggested <s className="decoration-neutral-400">{asked?.after}</s>
+                      </span>
+                    </>
+                  ) : (
+                    s.after
+                  )}
+                  {s.note && !rejected && !left && <span className="ml-2 text-xs font-normal text-muted-foreground">{s.note}</span>}
+                </td>
+                {!rejected && (
+                  <td className="px-3 py-1.5 text-right">
+                    {own ? (
+                      <span className="text-xs text-muted-foreground">Pick below</span>
+                    ) : (
+                      <KeepToggle kept={!left} onChange={(k) => onPick(s.field, k ? fieldTo(s.field) : fieldFrom(s.field))} />
+                    )}
+                  </td>
+                )}
+              </tr>
+            );
+          })}
         </tbody>
       </table>
 
       {view.interpretation && <Interpretation view={view} decisions={decisions} timezone={timezone} onPick={onPick} />}
+
+      {!rejected && settingLeft(view, decisions, 'submission_types') && keptHunks(view, decisions).length > 0 && (
+        <Note tone="amber" Icon={AlertTriangle} label="The instructions no longer match.">
+          You kept the old way to submit, but the reworded instructions below still describe the new one.{' '}
+          <button
+            type="button"
+            onClick={() => keptHunks(view, decisions).forEach((h) => onKeepHunk(h.hunk.id, false))}
+            className="bv-press font-medium underline underline-offset-2"
+          >
+            Leave the instructions as is too
+          </button>
+        </Note>
+      )}
 
       {view.hunks.length > 0 ? (
         <Sentences
