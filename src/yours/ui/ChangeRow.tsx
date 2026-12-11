@@ -191,6 +191,13 @@ function RowFlags({ view, all, decisions, timezone, sourceOn }: RowProps) {
         Permanent once sent to Canvas
       </Flag>,
     );
+  if (flags.length === 0 && view.type !== 'delete' && needsALook(view).length === 0 && decisions.choice[view.id] === 'approve')
+    flags.push(
+      <Flag key="ready" tone="slate">
+        <Check className="h-3 w-3" aria-hidden />
+        Matches your request, so I approved it. Change it anytime.
+      </Flag>,
+    );
   if (flags.length === 0) return null;
   return (
     <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
