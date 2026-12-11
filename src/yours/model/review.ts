@@ -187,7 +187,15 @@ export function summarize(view: ChangeView, d: Decisions, timezone: string): str
       const kept = keptHunks(view, d);
       if (kept.length === 0) return 'Nothing on the page changes';
       const where = [...new Set(kept.map((h) => h.hunk.section).filter(Boolean))].map((s) => `“${s}”`);
-      return `${plural(kept.length, 'sentence')} change${kept.length === 1 ? 's' : ''}, under ${listJoin(where)}. The rest of the page stays word for word.`;
+      const changed = kept.filter((h) => h.hunk.before !== '').length;
+      const added = kept.length - changed;
+      const what = [
+        changed > 0 ? `${plural(changed, 'sentence')} change${changed === 1 ? 's' : ''}` : '',
+        added > 0 ? `${added} ${added === 1 ? 'is' : 'are'} added` : '',
+      ]
+        .filter(Boolean)
+        .join(' and ');
+      return `${what}, under ${listJoin(where)}. The rest of the page stays word for word.`;
     }
     case 'delete': {
       const kinds = view.change.items.map((i) => ITEM_NOUNS[i.type]);
@@ -219,7 +227,16 @@ export function beforeAfterText(view: ChangeView, d: Decisions, timezone: string
         lines.push(`${indent}Left as is${where}: Bevel suggested “${h.hunk.after || '(remove it)'}”, you kept the original.`);
         continue;
       }
-      lines.push(`${indent}Before${where}: ${h.hunk.before || '(nothing)'}`, `${indent}After:  ${h.hunk.after || '(removed)'}`);
+      const origin =
+        h.provenance.kind === 'asked'
+          ? 'from your request'
+          : h.provenance.kind === 'follows'
+            ? `${h.provenance.reason.replace(/^I /, 'Bevel ')}, not in the request`
+            : 'added by Bevel, not in the request';
+      lines.push(
+        `${indent}Before${where}: ${h.hunk.before || '(nothing)'}`,
+        `${indent}After:  ${h.hunk.after || '(removed)'}  [${origin}]`,
+      );
     }
   };
   switch (view.type) {
@@ -229,7 +246,13 @@ export function beforeAfterText(view: ChangeView, d: Decisions, timezone: string
       const agent = describeSettingsAsProposed(view, timezone);
       effectiveSettings(view, d, timezone).forEach((s, i) => {
         const overridden = s.field in picks && agent[i]?.after !== s.after;
-        lines.push(`  ${s.label}: ${s.before} → ${s.after}${overridden ? ` (your pick; Bevel suggested ${agent[i].after})` : ''}`);
+        const guessed = view.interpretation?.field === s.field && !overridden;
+        const tag = overridden
+          ? ` [your pick; Bevel suggested ${agent[i].after}]`
+          : guessed
+            ? ` [Bevel’s reading of “${view.interpretation?.quote}”, confirmed by you]`
+            : '';
+        lines.push(`  ${s.label}: ${s.before} → ${s.after}${tag}`);
       });
       sentences(view, '  ');
       break;
@@ -259,7 +282,7 @@ export function saveLabel(t: Tally): string {
   }
   const parts: string[] = [];
   if (edits > 0) parts.push(`Save ${plural(edits, 'change')}`);
-  if (deletes > 0) parts.push(edits > 0 ? `delete ${plural(deletes, 'module')}` : `Delete ${plural(deletes, 'module')}`);
+  if (deletes > 0) parts.push(edits > 0 ? `delete ${plural(deletes, 'module')}` : `Mark ${plural(deletes, 'module')} for deletion`);
   return parts.join(' and ');
 }
 

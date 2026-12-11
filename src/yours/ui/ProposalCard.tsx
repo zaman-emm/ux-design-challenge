@@ -69,7 +69,7 @@ export function ProposalCard(p: Props) {
           </p>
           <p>{afterSaveLine(t)}</p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="ml-auto flex items-center gap-2">
           <button
             type="button"
             onClick={p.onDismiss}

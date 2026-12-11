@@ -150,12 +150,20 @@ function RowFlags({ view, decisions, timezone }: RowProps) {
     const kept = keptHunks(view, decisions);
     const added = kept.filter((h) => h.provenance.kind === 'unasked').length;
     const follows = kept.filter((h) => h.provenance.kind === 'follows').length;
+    const approved = decisions.choice[view.id] === 'approve';
     if (added > 0)
       flags.push(
-        <Flag key="added" tone="amber">
-          <Sparkles className="h-3 w-3" aria-hidden />
-          {added === 1 ? 'Check 1 sentence I added' : `Check ${added} sentences I added`}
-        </Flag>,
+        approved ? (
+          <Flag key="added" tone="slate">
+            <Sparkles className="h-3 w-3" aria-hidden />
+            {added === 1 ? 'Keeping 1 sentence I added' : `Keeping ${added} sentences I added`}
+          </Flag>
+        ) : (
+          <Flag key="added" tone="amber">
+            <Sparkles className="h-3 w-3" aria-hidden />
+            {added === 1 ? 'Check 1 sentence I added' : `Check ${added} sentences I added`}
+          </Flag>
+        ),
       );
     if (follows > 0)
       flags.push(
@@ -491,7 +499,7 @@ function DeleteDetail({ view }: RowProps & { view: DeleteView }) {
         <AlertTriangle className="mt-px h-3.5 w-3.5 flex-shrink-0" aria-hidden />
         <span>
           <strong className="font-semibold">Once the course is sent to Canvas, this can’t be undone.</strong> If students
-          handed in work to these last term, it goes too. Pick “Not yet” to check first.
+          handed in work to these last term, it goes too. It stays on “Not yet” until you decide.
         </span>
       </p>
     </div>

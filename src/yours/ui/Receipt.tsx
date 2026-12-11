@@ -1,13 +1,16 @@
 import { AlertTriangle, CheckCircle2, CircleSlash, Download, RotateCcw, Trash2, Undo2 } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { type ChangeView, type Decisions, beforeAfterText, outOfStep, summarize } from '../model/review';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { plural } from '../model/format';
 import { BevelCard, BevelMark, CopyButton } from './parts';
 
 export type Outcome = 'saved' | 'rejected' | 'putBack';
 
 interface Props {
   course: string;
+  /** Changes still held back, listed in the record so it's complete. */
+  waiting: ChangeView[];
   timezone: string;
   views: ChangeView[];
   outcomes: Record<string, Outcome>;
@@ -27,8 +30,14 @@ export function Receipt(p: Props) {
   const record = [
     `${p.course}`,
     `Changes made with Bevel, saved ${p.savedAt.toLocaleDateString('en-US', { dateStyle: 'medium' })} at ${time}. Not yet sent to Canvas.`,
-    ...done.map((v) => `\n[${label(p.outcomes[v.id], v)}] ${beforeAfterText(v, p.decisions, p.timezone)}`),
+    ...done.map((v) => `\n[${label(p.outcomes[v.id], v)}]${p.outcomes[v.id] === 'saved' ? '' : ' Bevel suggested, not made:'} ${beforeAfterText(v, p.decisions, p.timezone)}`),
+    ...p.waiting.map((v) => `\n[Waiting on you] ${beforeAfterText(v, p.decisions, p.timezone)}`),
   ].join('\n');
+  const anySaved = done.some((v) => p.outcomes[v.id] === 'saved');
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    heading.current?.focus();
+  }, [p.savedAt]);
   const isOff = (id: string) => p.outcomes[id] !== undefined && p.outcomes[id] !== 'saved';
 
   return (
@@ -37,15 +46,19 @@ export function Receipt(p: Props) {
         <div className="flex items-center gap-2.5">
           <BevelMark className="h-5 w-5 text-emerald-700" />
           <div>
-            <h3 className="text-sm font-semibold">
-              Saved in Bevel at {time}
-              <span className="ml-2 rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-800 ring-1 ring-amber-200">
-                Not in Canvas yet
-              </span>
+            <h3 ref={heading} tabIndex={-1} className="text-sm font-semibold focus:outline-none">
+              {anySaved ? `Saved in Bevel at ${time}` : `No changes made · ${time}`}
+              {anySaved && (
+                <span className="ml-2 rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-800 ring-1 ring-amber-200">
+                  Not in Canvas yet
+                </span>
+              )}
             </h3>
-            <p className="text-xs text-neutral-600">
-              Here’s what you decided. Students see the saved changes once {courseCode} is sent to Canvas. Until then you
-              can put any of them back.
+            <p className="text-xs text-neutral-600" aria-live="polite">
+              {anySaved
+                ? `Here’s what you decided. Students see the saved changes once ${courseCode} is sent to Canvas. Until then you can put any of them back.`
+                : `You turned these down, so ${courseCode} stays as it was.`}
+              {p.waiting.length > 0 && ` ${plural(p.waiting.length, 'change')} still waiting on you below.`}
             </p>
           </div>
         </div>
@@ -61,6 +74,7 @@ export function Receipt(p: Props) {
           </button>
         </div>
       </header>
+      <RequestCheck done={done} waiting={p.waiting} outcomes={p.outcomes} />
       <ul>
         {done.map((v) => {
           const o = p.outcomes[v.id];
@@ -74,7 +88,10 @@ export function Receipt(p: Props) {
                   <span className="ml-2 text-xs font-normal text-neutral-600">{label(o, v)}</span>
                 </p>
                 <p className="text-xs text-neutral-600">{detail(o, v, p)}</p>
-                <RecordDetail text={beforeAfterText(v, p.decisions, p.timezone)} />
+                <RecordDetail
+                  text={beforeAfterText(v, p.decisions, p.timezone)}
+                  label={o === 'saved' ? undefined : 'Bevel suggested, not made'}
+                />
                 {stale.map((h) => (
                   <p key={h.hunk.id} className="mt-1 flex flex-wrap items-center gap-1.5 text-xs font-medium text-red-700">
                     <AlertTriangle className="h-3.5 w-3.5" aria-hidden />
@@ -131,7 +148,7 @@ function download(name: string, text: string) {
 
 function label(o: Outcome, v: ChangeView): string {
   if (o === 'saved') return v.type === 'delete' ? 'Marked for deletion' : 'Saved';
-  if (o === 'putBack') return 'Put back';
+  if (o === 'putBack') return v.type === 'delete' ? 'Kept' : 'Put back';
   return v.type === 'delete' ? 'Kept' : 'Rejected';
 }
 
@@ -144,7 +161,7 @@ function OutcomeIcon({ outcome, view }: { outcome: Outcome; view: ChangeView }) 
 }
 
 /** The before and after for one line of the receipt, on request. */
-function RecordDetail({ text }: { text: string }) {
+function RecordDetail({ text, label }: { text: string; label?: string }) {
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -153,9 +170,31 @@ function RecordDetail({ text }: { text: string }) {
       </button>
       {open && (
         <pre className="mt-1.5 rounded-md bg-muted/60 px-3 py-2 font-sans text-xs leading-relaxed whitespace-pre-wrap text-neutral-700">
+          {label && <span className="mb-1 block font-semibold text-neutral-500">{label}:</span>}
           {text.split('\n').slice(1).join('\n')}
         </pre>
       )}
     </>
+  );
+}
+
+/** The record checked against the person's own request: every ask is accounted for. */
+function RequestCheck({ done, waiting, outcomes }: { done: ChangeView[]; waiting: ChangeView[]; outcomes: Record<string, Outcome> }) {
+  const asks = [...done, ...waiting].filter((v) => v.clause);
+  if (asks.length === 0) return null;
+  const made = done.filter((v) => v.clause && outcomes[v.id] === 'saved').length;
+  const declined = done.filter((v) => v.clause && outcomes[v.id] === 'rejected').length;
+  const undone = done.filter((v) => v.clause && outcomes[v.id] === 'putBack').length;
+  const held = waiting.filter((v) => v.clause).length;
+  const parts = [
+    made > 0 ? `${made} done` : '',
+    held > 0 ? `${held} waiting on you` : '',
+    declined > 0 ? `${declined} turned down by you` : '',
+    undone > 0 ? `${undone} put back by you` : '',
+  ].filter(Boolean);
+  return (
+    <p className="border-b bg-emerald-50/50 px-4 py-1.5 text-xs text-emerald-900">
+      Checked against your request: you asked for {asks.length} things. {parts.join(', ')}.
+    </p>
   );
 }
