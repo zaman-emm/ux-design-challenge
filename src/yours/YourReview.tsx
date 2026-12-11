@@ -148,15 +148,6 @@ export function YourReview() {
     );
   };
 
-  const reset = () => {
-    setDecisions(initialDecisions(views));
-    setOpen(new Set());
-    setOutcomes({});
-    setRevising({});
-    setSavedAt(null);
-    setUpdatedAt(null);
-  };
-
   return (
     <AgentFrame turn={turn}>
       <div className="flex flex-col gap-3">
@@ -209,7 +200,6 @@ export function YourReview() {
             onBringBack={bringBack}
             onKeepHunk={keepHunk}
             onKeepOnly={keepOnly}
-            onStartOver={reset}
           />
         )}
       </div>

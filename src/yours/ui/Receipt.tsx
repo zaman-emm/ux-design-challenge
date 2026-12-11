@@ -30,7 +30,6 @@ interface Props {
   onKeepHunk: (hunkId: string, kept: boolean) => void;
   /** Make just this one sentence of a change that isn't going ahead. */
   onKeepOnly: (changeId: string, hunkId: string) => void;
-  onStartOver: () => void;
 }
 
 /** What the card becomes once the person saves: a record of what they decided. */
@@ -83,7 +82,7 @@ export function Receipt(props: Props) {
             </div>
             <p className="text-xs text-neutral-600" aria-live="polite">
               {anySaved
-                ? `Here’s what you decided. Students see the saved changes once ${courseCode} is sent to Canvas. Until then you can change any of these.`
+                ? `I’ll hold these in Bevel. Students see them once you send ${courseCode} to Canvas, and until then you can change any of them.`
                 : done.every((v) => p.outcomes[v.id] === 'dismissed')
                   ? `You dismissed these without deciding, so ${courseCode} stays as it was.`
                   : done.every((v) => p.outcomes[v.id] === 'rejected')
@@ -176,11 +175,6 @@ export function Receipt(props: Props) {
           );
         })}
       </ul>
-      <footer className="border-t bg-muted/30 px-4 py-2 text-right">
-        <button type="button" onClick={p.onStartOver} className="text-xs text-neutral-500 hover:text-foreground">
-          Start this review over (prototype only)
-        </button>
-      </footer>
     </BevelCard>
   );
 }

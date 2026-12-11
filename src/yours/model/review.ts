@@ -330,7 +330,7 @@ export function saveLabel(t: Tally): string {
   if (edits === 0 && deletes === 0) {
     const no = t.skipped + t.kept;
     if (no === 0) return 'Nothing approved yet';
-    return t.undecided > 0 ? `Confirm ${no === 1 ? 'your answer' : `${no} answers`}: no changes` : 'Finish without changes';
+    return t.undecided > 0 ? `Save ${no === 1 ? 'that answer' : `${no} answers`} (no changes)` : 'Finish without changes';
   }
   const parts: string[] = [];
   if (edits > 0) parts.push(`Save ${plural(edits, 'change')}`);

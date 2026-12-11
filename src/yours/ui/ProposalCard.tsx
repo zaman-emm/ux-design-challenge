@@ -2,7 +2,7 @@ import { Trash2 } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import { cn } from '@/lib/cn';
 import { plural, timezoneName } from '../model/format';
-import { type ChangeView, type Choice, type Decisions, type Tally, listJoin, mismatchesFor, professorNote, saveLabel, tally } from '../model/review';
+import { type ChangeView, type Choice, type Decisions, type Tally, listJoin, mismatchesFor, needsALook, professorNote, saveLabel, tally } from '../model/review';
 import { changedPhrase } from '../model/textDiff';
 import { ChangeRow } from './ChangeRow';
 import { BevelCard, BevelMark, CopyButton } from './parts';
@@ -65,7 +65,7 @@ export function ProposalCard(p: Props) {
                 </>
               ) : p.leftover
                 ? `${plural(p.views.length, 'change')} still to decide. Take your time.`
-                : `${plural(p.views.length, 'change')} to ${courseCode}. Open any one to see exactly what it does. Times are ${timezoneName(p.timezone)}.`}
+                : `${plural(p.views.length, 'change')} to ${courseCode}. ${readyLine(p.views, p.decisions)} Times are ${timezoneName(p.timezone)}.`}
             </p>
           </div>
         </div>
@@ -96,7 +96,7 @@ export function ProposalCard(p: Props) {
             <span className="font-semibold text-neutral-900">Saving keeps these in Bevel.</span> Students see nothing until
             you send {courseCode} to Canvas, a separate step.
           </p>
-          <p>{afterSaveLine(p.views, p.decisions)}</p>
+          {!(p.leftover && t.undecided === p.views.length) && <p>{afterSaveLine(p.views, p.decisions)}</p>}
           {off.map((m) => {
             const source = p.all.find((v) => v.id === m.sourceId)?.title ?? 'another change';
             return (
@@ -153,6 +153,15 @@ export function ProposalCard(p: Props) {
       </footer>
     </BevelCard>
   );
+}
+
+/** Bevel's own read of the batch: what it's sure of, and what it needs from you. */
+function readyLine(views: ChangeView[], d: Decisions): string {
+  const needs = views.filter((v) => needsALook(v, d).length > 0).length;
+  const ready = views.length - needs;
+  if (needs === 0) return 'Nothing here needs a second look from you.';
+  if (ready === 0) return `All ${views.length} need a look from you.`;
+  return `${ready} ${ready === 1 ? 'is' : 'are'} straight from your request; ${needs} need${needs === 1 ? 's' : ''} a look from you.`;
 }
 
 function afterSaveLine(views: ChangeView[], d: Decisions): string {

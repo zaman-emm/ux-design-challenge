@@ -101,7 +101,7 @@ export function ChangeRow(props: RowProps) {
             </span>
           </button>
           <p id={`${uid}-summary`} className={cn('mt-0.5 text-[13px] leading-snug', rejected ? 'text-muted-foreground' : 'text-neutral-700')}>
-            <span className={cn(rejected && 'line-through decoration-neutral-300')}>{summarize(view, decisions, timezone)}</span>
+            <span>{summarize(view, decisions, timezone)}</span>
             {rejected && <span className="ml-2 text-xs font-medium text-neutral-600 no-underline">· Won’t change</span>}
           </p>
           {!rejected && <RowFlags {...props} />}
@@ -125,7 +125,10 @@ export function ChangeRow(props: RowProps) {
           {view.type === 'page' && <PageDetail {...props} view={view} />}
           {view.type === 'delete' && <DeleteDetail {...props} view={view} />}
           <div className="mt-3 flex justify-end">
-            <CopyButton text={beforeAfterText(view, decisions, timezone)} label="Copy before and after for faculty" />
+            <CopyButton
+              text={beforeAfterText(view, decisions, timezone)}
+              label={view.type === 'delete' ? 'Copy what’s deleted' : 'Copy before and after for faculty'}
+            />
           </div>
         </div>
       )}
