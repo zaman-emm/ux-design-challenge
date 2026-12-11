@@ -127,16 +127,25 @@ export function ChangeRow(props: RowProps) {
 }
 
 /** Flags under the summary: why this one wants a look, before anything is opened. */
-function RowFlags({ view, decisions }: RowProps) {
+function RowFlags({ view, decisions, timezone }: RowProps) {
   const flags: ReactNode[] = [];
   const undecided = decisions.choice[view.id] === undefined;
-  if (view.type === 'settings' && view.interpretation)
+  if (view.type === 'settings' && view.interpretation) {
+    const picked = decisions.picks[view.id]?.[view.interpretation.field];
     flags.push(
-      <Flag key="guess" tone="amber">
-        <CalendarClock className="h-3 w-3" aria-hidden />
-        Check the due date: I had to guess
-      </Flag>,
+      typeof picked === 'string' ? (
+        <Flag key="guess" tone="slate">
+          <CalendarClock className="h-3 w-3" aria-hidden />
+          Due date confirmed: {formatDue(picked, timezone)}
+        </Flag>
+      ) : (
+        <Flag key="guess" tone="amber">
+          <CalendarClock className="h-3 w-3" aria-hidden />
+          Check the due date: I had to guess
+        </Flag>
+      ),
     );
+  }
   if (view.type !== 'delete') {
     const kept = keptHunks(view, decisions);
     const added = kept.filter((h) => h.provenance.kind === 'unasked').length;
@@ -153,6 +162,13 @@ function RowFlags({ view, decisions }: RowProps) {
         <Flag key="follows" tone="slate">
           <Link2 className="h-3 w-3" aria-hidden />
           {follows === 1 ? '1 sentence changed to match' : `${follows} sentences changed to match`}
+        </Flag>,
+      );
+    const leftOut = view.hunks.filter((h) => decisions.undone[h.hunk.id]).length;
+    if (leftOut > 0)
+      flags.push(
+        <Flag key="left" tone="slate">
+          {leftOut === 1 ? '1 sentence left as is' : `${leftOut} sentences left as is`}
         </Flag>,
       );
     if (outOfStep(view, decisions, (id) => decisions.choice[id] === 'reject').length > 0)
@@ -173,7 +189,7 @@ function RowFlags({ view, decisions }: RowProps) {
   if (flags.length === 0) return null;
   return (
     <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-      {undecided && needsALook(view).length > 0 && (
+      {undecided && needsALook(view, decisions).length > 0 && (
         <span className="text-xs font-medium text-amber-800">Waiting on you:</span>
       )}
       {flags}
@@ -257,19 +273,38 @@ function Interpretation({
   const note = view.interpretation;
   if (!note) return null;
   const agentValue = view.change.fieldChanges.find((f) => f.field === note.field)?.to as string;
+  const confirmed = note.field in (decisions.picks[view.id] ?? {});
   const picked = (decisions.picks[view.id]?.[note.field] as string | undefined) ?? agentValue;
   const options = [{ value: agentValue, why: note.why, mine: true }, ...note.alternatives.map((a) => ({ ...a, mine: false }))];
   return (
-    <Note tone="amber" Icon={CalendarClock} label={`I had to guess what “${note.quote}” means`}>
+    <Note
+      tone={confirmed ? 'slate' : 'amber'}
+      Icon={CalendarClock}
+      label={confirmed ? `You confirmed the due date: ${formatDue(picked, timezone)}` : `I had to guess what “${note.quote}” means`}
+    >
       <p>
-        I went with {formatDayLong(agentValue, timezone)}, {note.why}. Pick the one the professor meant:
+        I went with {formatDayLong(agentValue, timezone)}, {note.why}. {confirmed ? 'You can still change it:' : 'Pick the one the professor meant:'}
       </p>
-      <div className="mt-2 flex flex-wrap gap-2" role="radiogroup" aria-label="Due date for the discussion">
+      <div
+        className="mt-2 flex flex-wrap gap-2"
+        role="radiogroup"
+        aria-label="Due date for the discussion"
+        onKeyDown={(e) => {
+          const step = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
+          if (!step) return;
+          e.preventDefault();
+          const i = options.findIndex((o) => o.value === picked);
+          const next = (i + step + options.length) % options.length;
+          onPick(note.field, options[next].value);
+          e.currentTarget.querySelectorAll<HTMLButtonElement>('[role="radio"]')[next]?.focus();
+        }}
+      >
         {options.map((o) => (
           <button
             key={o.value}
             type="button"
             role="radio"
+            tabIndex={picked === o.value ? 0 : -1}
             aria-checked={picked === o.value}
             onClick={() => onPick(note.field, o.value)}
             className={cn(
@@ -343,10 +378,22 @@ function SentenceRow({
       <div className="flex items-start gap-3">
         <div className="min-w-0 flex-1">
           {h.hunk.section && <p className="text-[11px] text-muted-foreground">Under “{h.hunk.section}”</p>}
-          <p className="text-[14px] leading-relaxed">
-            <Suggestion before={h.hunk.before} after={h.hunk.after} kept={kept} />
-          </p>
-          <Origin h={h} />
+          {kept ? (
+            <>
+              <p className="text-[14px] leading-relaxed">
+                <Suggestion before={h.hunk.before} after={h.hunk.after} />
+              </p>
+              <Origin h={h} />
+            </>
+          ) : (
+            <>
+              {h.hunk.before && <p className="text-[14px] leading-relaxed">{h.hunk.before}</p>}
+              <p className="mt-1 text-xs text-neutral-600">
+                {h.hunk.before ? 'Stays as it is. I suggested: ' : 'Not added. I suggested: '}
+                <del className="decoration-neutral-400">{h.hunk.after}</del>
+              </p>
+            </>
+          )}
           {stale && kept && (
             <p className="mt-1 flex items-center gap-1.5 text-xs font-medium text-red-700">
               <AlertTriangle className="h-3.5 w-3.5" aria-hidden />

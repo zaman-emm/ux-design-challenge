@@ -117,12 +117,16 @@ export function initialDecisions(views: ChangeView[]): Decisions {
   return { choice, undone: {}, picks: {} };
 }
 
-/** Why a change can't be approved on the agent's word alone. Empty when it can. */
-export function needsALook(v: ChangeView): string[] {
+/**
+ * Why a change can't be approved on the agent's word alone. Empty when it can. Given the
+ * person's decisions, only the reasons they haven't dealt with yet are returned.
+ */
+export function needsALook(v: ChangeView, d?: Decisions): string[] {
   const reasons: string[] = [];
   if (v.type === 'delete') reasons.push('it deletes content');
-  if (v.type === 'settings' && v.interpretation) reasons.push('I had to guess a date');
-  if (v.type !== 'delete' && v.hunks.some((h) => h.provenance.kind === 'unasked'))
+  if (v.type === 'settings' && v.interpretation && !(d && v.interpretation.field in (d.picks[v.id] ?? {})))
+    reasons.push('I had to guess a date');
+  if (v.type !== 'delete' && v.hunks.some((h) => h.provenance.kind === 'unasked' && !d?.undone[h.hunk.id]))
     reasons.push('I added a sentence you didn’t ask for');
   return reasons;
 }
@@ -135,15 +139,21 @@ export interface Tally {
   edits: number;
   deletes: number;
   undecided: number;
+  /** Edits the person rejected. */
   skipped: number;
+  /** Deletions the person declined: the module is kept. */
+  kept: number;
 }
 
 export function tally(views: ChangeView[], d: Decisions): Tally {
-  const t: Tally = { edits: 0, deletes: 0, undecided: 0, skipped: 0 };
+  const t: Tally = { edits: 0, deletes: 0, undecided: 0, skipped: 0, kept: 0 };
   for (const v of views) {
     const c = d.choice[v.id];
     if (c === undefined) t.undecided++;
-    else if (c === 'reject') t.skipped++;
+    else if (c === 'reject') {
+      if (v.type === 'delete') t.kept++;
+      else t.skipped++;
+    }
     else if (v.type === 'delete') t.deletes++;
     else t.edits++;
   }
@@ -199,21 +209,34 @@ export function listJoin(items: string[]): string {
   return `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`;
 }
 
-/** Plain-text before/after for one change, to paste into an email to faculty. */
+/** Plain-text before/after for one change, to paste into an email to faculty or keep. */
 export function beforeAfterText(view: ChangeView, d: Decisions, timezone: string): string {
   const lines: string[] = [];
+  const sentences = (v: SettingsView | PageView, indent: string) => {
+    for (const h of v.hunks) {
+      const where = h.hunk.section ? ` (under “${h.hunk.section}”)` : '';
+      if (d.undone[h.hunk.id]) {
+        lines.push(`${indent}Left as is${where}: Bevel suggested “${h.hunk.after || '(remove it)'}”, you kept the original.`);
+        continue;
+      }
+      lines.push(`${indent}Before${where}: ${h.hunk.before || '(nothing)'}`, `${indent}After:  ${h.hunk.after || '(removed)'}`);
+    }
+  };
   switch (view.type) {
-    case 'settings':
+    case 'settings': {
       lines.push(`${view.title} (${view.noun.toLowerCase()})`);
-      for (const s of effectiveSettings(view, d, timezone)) lines.push(`${s.label}: ${s.before} → ${s.after}`);
-      for (const h of keptHunks(view, d)) lines.push(`Before: ${h.hunk.before || '(nothing)'}`, `After:  ${h.hunk.after || '(removed)'}`);
+      const picks = d.picks[view.id] ?? {};
+      const agent = describeSettingsAsProposed(view, timezone);
+      effectiveSettings(view, d, timezone).forEach((s, i) => {
+        const overridden = s.field in picks && agent[i]?.after !== s.after;
+        lines.push(`  ${s.label}: ${s.before} → ${s.after}${overridden ? ` (your pick; Bevel suggested ${agent[i].after})` : ''}`);
+      });
+      sentences(view, '  ');
       break;
+    }
     case 'page':
       lines.push(`${view.title} (page)`);
-      for (const h of keptHunks(view, d)) {
-        if (h.hunk.section) lines.push(`Under “${h.hunk.section}”:`);
-        lines.push(`  Before: ${h.hunk.before || '(nothing)'}`, `  After:  ${h.hunk.after || '(removed)'}`);
-      }
+      sentences(view, '  ');
       break;
     case 'delete':
       lines.push(`Delete module “${view.title}”, with:`);
@@ -223,9 +246,17 @@ export function beforeAfterText(view: ChangeView, d: Decisions, timezone: string
   return lines.join('\n');
 }
 
+function describeSettingsAsProposed(view: SettingsView, timezone: string): SettingLine[] {
+  return effectiveSettings(view, { choice: {}, undone: {}, picks: {} }, timezone);
+}
+
 export function saveLabel(t: Tally): string {
   const { edits, deletes } = t;
-  if (edits === 0 && deletes === 0) return t.skipped > 0 ? 'Finish without changes' : 'Nothing approved yet';
+  if (edits === 0 && deletes === 0) {
+    const no = t.skipped + t.kept;
+    if (no === 0) return 'Nothing approved yet';
+    return t.undecided > 0 ? `Confirm ${no === 1 ? 'your answer' : `${no} answers`}: no changes` : 'Finish without changes';
+  }
   const parts: string[] = [];
   if (edits > 0) parts.push(`Save ${plural(edits, 'change')}`);
   if (deletes > 0) parts.push(edits > 0 ? `delete ${plural(deletes, 'module')}` : `Delete ${plural(deletes, 'module')}`);

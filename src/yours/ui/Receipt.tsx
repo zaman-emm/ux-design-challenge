@@ -1,7 +1,8 @@
 import { AlertTriangle, CheckCircle2, CircleSlash, Download, RotateCcw, Trash2, Undo2 } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { type ChangeView, type Decisions, beforeAfterText, outOfStep, summarize } from '../model/review';
-import { BevelCard, CopyButton } from './parts';
+import { useState } from 'react';
+import { BevelCard, BevelMark, CopyButton } from './parts';
 
 export type Outcome = 'saved' | 'rejected' | 'putBack';
 
@@ -34,7 +35,7 @@ export function Receipt(p: Props) {
     <BevelCard tone="done">
       <header className="flex flex-wrap items-center justify-between gap-2 border-b py-3 pr-4 pl-6">
         <div className="flex items-center gap-2.5">
-          <CheckCircle2 className="h-5 w-5 text-emerald-600" aria-hidden />
+          <BevelMark className="h-5 w-5 text-emerald-700" />
           <div>
             <h3 className="text-sm font-semibold">
               Saved in Bevel at {time}
@@ -43,7 +44,8 @@ export function Receipt(p: Props) {
               </span>
             </h3>
             <p className="text-xs text-neutral-600">
-              Students see these once {courseCode} is sent to Canvas. Until then you can put any of them back.
+              Here’s what you decided. Students see the saved changes once {courseCode} is sent to Canvas. Until then you
+              can put any of them back.
             </p>
           </div>
         </div>
@@ -72,6 +74,7 @@ export function Receipt(p: Props) {
                   <span className="ml-2 text-xs font-normal text-neutral-600">{label(o, v)}</span>
                 </p>
                 <p className="text-xs text-neutral-600">{detail(o, v, p)}</p>
+                <RecordDetail text={beforeAfterText(v, p.decisions, p.timezone)} />
                 {stale.map((h) => (
                   <p key={h.hunk.id} className="mt-1 flex flex-wrap items-center gap-1.5 text-xs font-medium text-red-700">
                     <AlertTriangle className="h-3.5 w-3.5" aria-hidden />
@@ -138,4 +141,21 @@ function OutcomeIcon({ outcome, view }: { outcome: Outcome; view: ChangeView }) 
   if (outcome === 'saved') return <CheckCircle2 className={cn(cls, 'text-emerald-600')} aria-hidden />;
   if (outcome === 'putBack') return <Undo2 className={cn(cls, 'text-neutral-500')} aria-hidden />;
   return <CircleSlash className={cn(cls, 'text-neutral-500')} aria-hidden />;
+}
+
+/** The before and after for one line of the receipt, on request. */
+function RecordDetail({ text }: { text: string }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" aria-expanded={open} onClick={() => setOpen((v) => !v)} className="mt-0.5 text-xs text-primary-700 hover:text-primary-900">
+        {open ? 'Hide before and after' : 'Show before and after'}
+      </button>
+      {open && (
+        <pre className="mt-1.5 rounded-md bg-muted/60 px-3 py-2 font-sans text-xs leading-relaxed whitespace-pre-wrap text-neutral-700">
+          {text.split('\n').slice(1).join('\n')}
+        </pre>
+      )}
+    </>
+  );
 }

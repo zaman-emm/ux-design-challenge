@@ -26,7 +26,7 @@ interface Props {
 export function ProposalCard(p: Props) {
   const t = tally(p.views, p.decisions);
   const courseCode = p.course.split(':')[0];
-  const canFinish = t.edits + t.deletes + t.skipped > 0;
+  const canFinish = t.edits + t.deletes + t.skipped + t.kept > 0;
   return (
     <BevelCard>
       <header className="flex flex-wrap items-center justify-between gap-3 border-b bg-gradient-to-b from-primary-50/70 to-transparent py-3 pr-4 pl-6">
@@ -65,7 +65,7 @@ export function ProposalCard(p: Props) {
         <div className="min-w-0 text-xs leading-relaxed text-neutral-600">
           <p>
             <span className="font-semibold text-neutral-900">Saving keeps these in Bevel.</span> Nothing goes to Canvas or
-            students until you send the course.
+            students until you send {courseCode} to Canvas, which is a separate step.
           </p>
           <p>{afterSaveLine(t)}</p>
         </div>
@@ -102,7 +102,8 @@ export function ProposalCard(p: Props) {
 function afterSaveLine(t: Tally): string {
   const bits: string[] = [];
   if (t.undecided > 0) bits.push(`${plural(t.undecided, 'change')} you haven’t decided on will wait here`);
-  if (t.skipped > 0) bits.push(`${t.skipped} you rejected won’t change`);
+  if (t.skipped > 0) bits.push(`${t.skipped === 1 ? 'the change' : `${t.skipped} changes`} you rejected won’t happen`);
+  if (t.kept > 0) bits.push('the module you kept stays');
   if (bits.length === 0) return 'You can put any of them back afterwards.';
   const s = bits.join(', and ');
   return `${s.charAt(0).toUpperCase()}${s.slice(1)}.`;
@@ -115,6 +116,7 @@ function TallyLine({ t }: { t: Tally }) {
     { n: t.deletes, label: 'to delete', dot: 'bg-red-600' },
     { n: t.undecided, label: 'not decided', dot: 'border-2 border-amber-500', text: 'font-medium text-amber-800' },
     { n: t.skipped, label: 'rejected', dot: 'bg-neutral-400', text: 'text-neutral-600' },
+    { n: t.kept, label: 'kept', dot: 'bg-neutral-400', text: 'text-neutral-600' },
   ];
   return (
     <p className="flex items-center gap-3 text-xs" aria-live="polite">

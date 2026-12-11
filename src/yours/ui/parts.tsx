@@ -13,12 +13,12 @@ export function BevelMark({ className }: { className?: string }) {
   );
 }
 
-const CUT = 16;
+const CUT = 18;
 const CHAMFER = (n: number) => `polygon(${n}px 0, 100% 0, 100% 100%, 0 100%, 0 ${n}px)`;
 
 /**
- * A card with the logo's cut corner. The border is a 1px outer layer, and the cut is filled
- * with a sliver of brand colour, like the bevelled edge the company is named for.
+ * A card with the logo's cut corner, the bevel the company is named for. The border is a
+ * 1px outer layer clipped to the same shape, so the cut edge has a border too.
  */
 export function BevelCard({
   children,
@@ -32,15 +32,10 @@ export function BevelCard({
   return (
     <div className={cn('relative drop-shadow-[0_1px_2px_rgb(0_0_0/0.06)]', className)}>
       <div
-        aria-hidden
-        className={cn('absolute top-0 left-0', tone === 'done' ? 'bg-emerald-500' : 'bg-primary-600')}
-        style={{ width: CUT - 3, height: CUT - 3, clipPath: 'polygon(0 0, 100% 0, 0 100%)' }}
-      />
-      <div
-        className={cn('rounded-xl p-px', tone === 'done' ? 'bg-emerald-200' : 'bg-neutral-200')}
+        className={cn('rounded-xl p-px', tone === 'done' ? 'bg-emerald-300' : 'bg-neutral-300')}
         style={{ clipPath: CHAMFER(CUT) }}
       >
-        <div className="overflow-hidden rounded-[11px] bg-card" style={{ clipPath: CHAMFER(CUT - 0.4) }}>
+        <div className="overflow-hidden rounded-[11px] bg-card" style={{ clipPath: CHAMFER(CUT - 0.6) }}>
           {children}
         </div>
       </div>
@@ -75,9 +70,18 @@ export function DecisionControl({
     const step = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
     if (!step) return;
     e.preventDefault();
-    const next = (current + step + options.length) % options.length;
-    onChange(options[next].id);
     const buttons = e.currentTarget.querySelectorAll<HTMLButtonElement>('[role="radio"]');
+    const from = Array.from(buttons).indexOf(document.activeElement as HTMLButtonElement);
+    const at = from >= 0 ? from : current;
+    // On a deletion, arrows only move focus, and don't wrap around onto Delete: choosing it
+    // always takes a deliberate Enter, Space or click.
+    if (danger) {
+      const next = Math.min(Math.max(at + step, 0), options.length - 1);
+      buttons[next]?.focus();
+      return;
+    }
+    const next = (at + step + options.length) % options.length;
+    onChange(options[next].id);
     buttons[next]?.focus();
   };
   return (
@@ -158,7 +162,7 @@ export function Flag({ tone, children }: { tone: keyof typeof NOTE_TONES; childr
 
 /** A sentence as a Google Docs suggestion: what goes is struck through, what comes in is marked. */
 export function Suggestion({ before, after, kept = true }: { before: string; after: string; kept?: boolean }) {
-  if (!kept) return <span>{before || <em className="text-muted-foreground">(nothing here today)</em>}</span>;
+  if (!kept) return before ? <span>{before}</span> : null;
   return (
     <>
       {inlineEdit(before, after).map((piece, i) => (
