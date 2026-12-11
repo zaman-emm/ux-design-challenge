@@ -126,7 +126,7 @@ export function ChangeRow(props: RowProps) {
           {view.type === 'delete' && <DeleteDetail {...props} view={view} />}
           <div className="mt-3 flex justify-end">
             <CopyButton
-              text={beforeAfterText(view, decisions, timezone)}
+              text={beforeAfterText(view, decisions, timezone, true, decisions.choice[view.id] !== undefined)}
               label={view.type === 'delete' ? 'Copy what’s deleted' : 'Copy before and after for faculty'}
             />
           </div>

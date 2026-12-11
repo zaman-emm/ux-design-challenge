@@ -264,22 +264,27 @@ export function listJoin(items: string[]): string {
 }
 
 /** Plain-text before/after for one change, to paste into an email to faculty or keep. */
-export function beforeAfterText(view: ChangeView, d: Decisions, timezone: string, made = true): string {
+export function beforeAfterText(view: ChangeView, d: Decisions, timezone: string, made = true, decided = true): string {
   const lines: string[] = [];
-  const keptBy = made ? '; used by you' : '';
+  const keptByFor = (id: string) =>
+    !made ? '' : !decided ? '; not decided yet' : d.reviewed[id] ? '; used by you' : '; came with your approval of the change';
   const sentences = (v: SettingsView | PageView, indent: string) => {
     for (const h of v.hunks) {
       const where = h.hunk.section ? ` (under “${h.hunk.section}”)` : '';
       if (made && d.undone[h.hunk.id]) {
-        lines.push(`${indent}Left as is${where}: Bevel suggested “${h.hunk.after || '(remove it)'}”, you kept the original.`);
+        lines.push(
+          h.hunk.before
+            ? `${indent}Left as is${where}: Bevel suggested “${h.hunk.after || '(remove it)'}”${decided ? ', you kept the original' : ''}.`
+            : `${indent}Not added${where}: Bevel suggested adding “${h.hunk.after}”.`,
+        );
         continue;
       }
       const origin =
         h.provenance.kind === 'asked'
           ? 'from your request'
           : h.provenance.kind === 'follows'
-            ? `${h.provenance.reason.replace(/^I /, 'Bevel ')}, not in the request${keptBy}`
-            : `added by Bevel, not in the request${keptBy}`;
+            ? `${h.provenance.reason.replace(/^I /, 'Bevel ')}, not in the request${keptByFor(h.hunk.id)}`
+            : `added by Bevel, not in the request${keptByFor(h.hunk.id)}`;
       lines.push(
         `${indent}Before${where}: ${h.hunk.before || '(nothing)'}`,
         `${indent}After:  ${h.hunk.after || '(removed)'}  [${origin}]`,

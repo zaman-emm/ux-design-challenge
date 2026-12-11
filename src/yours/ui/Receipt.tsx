@@ -44,7 +44,7 @@ export function Receipt(props: Props) {
     `${p.course}`,
     `Changes made with Bevel, saved ${p.savedAt.toLocaleDateString('en-US', { dateStyle: 'medium' })} at ${time}. Not yet sent to Canvas.`,
     ...done.map((v) => `\n[${label(p.outcomes[v.id], v)}]${p.outcomes[v.id] === 'saved' ? '' : ' Bevel suggested, not made:'} ${beforeAfterText(v, dOf(v.id), p.timezone, p.outcomes[v.id] === 'saved')}`),
-    ...p.waiting.map((v) => `\n[Waiting on you] ${beforeAfterText(v, p.decisions, p.timezone)}`),
+    ...p.waiting.map((v) => `\n[Waiting on you] ${beforeAfterText(v, p.decisions, p.timezone, true, false)}`),
   ].join('\n');
   const anySaved = done.some((v) => p.outcomes[v.id] === 'saved');
   const heading = useRef<HTMLHeadingElement>(null);
