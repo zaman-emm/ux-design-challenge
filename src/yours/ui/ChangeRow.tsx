@@ -34,6 +34,8 @@ import {
   openChecks,
   type Mismatch,
   settingLeft,
+  leftSettings,
+  listJoin,
   summarize,
 } from '../model/review';
 import { CopyButton, DecisionControl, Flag, KeepToggle, Note, Suggestion } from './parts';
@@ -192,11 +194,18 @@ function RowFlags({ view, all, decisions, timezone, sourceOn }: RowProps) {
         Permanent once sent to Canvas
       </Flag>,
     );
-  if (flags.length === 0 && view.type !== 'delete' && needsALook(view).length === 0 && decisions.choice[view.id] === 'approve')
+  const left = leftSettings(view, decisions, timezone);
+  if (left.length > 0 && decisions.choice[view.id] === 'approve')
+    flags.push(
+      <Flag key="left" tone="slate">
+        Approved, with {listJoin(left.map((l) => `${l.label.toLowerCase()} left at ${l.before}`))}
+      </Flag>,
+    );
+  else if (flags.length === 0 && view.type !== 'delete' && needsALook(view).length === 0 && decisions.choice[view.id] === 'approve')
     flags.push(
       <Flag key="ready" tone="slate">
         <Check className="h-3 w-3" aria-hidden />
-        Matches your request, so I approved it. Change it anytime.
+        Matches your request, so I’ve approved it. Nothing is saved until you press Save.
       </Flag>,
     );
   if (flags.length === 0) return null;
@@ -504,7 +513,14 @@ function SentenceRow({
             </p>
           )}
         </div>
-        {!rejected && <KeepToggle kept={kept} onChange={onKeep} undecided={h.provenance.kind === 'unasked' && !reviewed} />}
+        {!rejected && (
+          <KeepToggle
+            kept={kept}
+            onChange={onKeep}
+            undecided={h.provenance.kind === 'unasked' && !reviewed}
+            labels={h.hunk.before ? undefined : ['Add it', 'Don’t add']}
+          />
+        )}
       </div>
     </li>
   );
@@ -523,13 +539,13 @@ function Origin({ h }: { h: HunkView }) {
     return (
       <p className="mt-1 flex items-center gap-1.5 text-xs text-neutral-600">
         <Link2 className="h-3.5 w-3.5" aria-hidden />
-        {p.reason}. You didn’t ask for this.
+        Follows from your request: {p.reason.charAt(0).toLowerCase() + p.reason.slice(1)}.
       </p>
     );
   return (
     <p className="mt-1 flex items-center gap-1.5 text-xs font-medium text-amber-800">
       <Sparkles className="h-3.5 w-3.5" aria-hidden />
-      I added this. Your request didn’t mention it. Use it, or leave the page as it was?
+      I added this. Your request didn’t mention it. Add it, or leave the page as it was?
     </p>
   );
 }

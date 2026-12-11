@@ -198,7 +198,10 @@ export function KeepToggle({
   onChange,
   disabled,
   undecided,
+  labels = ['Use this', 'Leave as is'],
 }: {
+  /** What the two choices say, e.g. "Add it" / "Don't add" for a new sentence. */
+  labels?: [string, string];
   kept: boolean;
   onChange: (kept: boolean) => void;
   disabled?: boolean;
@@ -208,8 +211,8 @@ export function KeepToggle({
   return (
     <div className={cn('inline-flex rounded-md border bg-white p-0.5 text-[11px] font-medium whitespace-nowrap', undecided && 'border-amber-300 ring-2 ring-amber-100')}>
       {[
-        { on: true, label: 'Use this' },
-        { on: false, label: 'Leave as is' },
+        { on: true, label: labels[0] },
+        { on: false, label: labels[1] },
       ].map((o) => (
         <button
           key={o.label}
