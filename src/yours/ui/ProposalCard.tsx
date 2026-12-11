@@ -146,7 +146,7 @@ export function ProposalCard(p: Props) {
           </button>
           ) : (
             <span className="text-xs font-medium text-neutral-600">
-              {p.views.length <= 2 ? `Approve or reject ${listJoin(p.views.map((v) => v.title))} to save` : 'Approve or reject a change to save'}
+              {p.views.length === 1 ? `Approve or reject ${p.views[0].title} to save` : 'Approve or reject a change to save'}
             </span>
           )}
         </div>

@@ -1,10 +1,10 @@
 import { AlertTriangle, CheckCircle2, CircleSlash, Download, Pencil, RotateCcw, Trash2, Undo2 } from 'lucide-react';
 import { cn } from '@/lib/cn';
-import { type ChangeView, type Decisions, beforeAfterText, leftSettings, mismatchesFor, settingLeft, summarize } from '../model/review';
+import { type ChangeView, type Decisions, beforeAfterText, effectiveSettings, leftSettings, mismatchesFor, settingLeft, summarize } from '../model/review';
 import { changedPhrase } from '../model/textDiff';
-import { useEffect, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { plural } from '../model/format';
-import { BevelCard, BevelMark, CopyButton } from './parts';
+import { BevelCard, BevelMark, CopyButton, Suggestion } from './parts';
 
 export type Outcome = 'saved' | 'rejected' | 'putBack' | 'dismissed';
 
@@ -122,9 +122,10 @@ export function Receipt(props: Props) {
                   ))}
                 <RecordDetail
                   what={v.type === 'delete' ? 'what’s deleted' : 'before and after'}
-                  text={beforeAfterText(v, dOf(v.id), p.timezone, o === 'saved')}
                   label={o === 'saved' ? undefined : 'Bevel suggested, not made'}
-                />
+                >
+                  <RecordBody view={v} d={dOf(v.id)} timezone={p.timezone} made={o === 'saved'} />
+                </RecordDetail>
                 {off.map((m) => (
                   <p key={m.hunk.hunk.id} className="mt-1 flex flex-wrap items-center gap-1.5 text-xs font-medium text-red-700">
                     <AlertTriangle className="h-3.5 w-3.5" aria-hidden />
@@ -216,7 +217,7 @@ function OutcomeIcon({ outcome, view }: { outcome: Outcome; view: ChangeView }) 
 }
 
 /** The before and after for one line of the receipt, on request. */
-function RecordDetail({ text, label, what }: { text: string; label?: string; what: string }) {
+function RecordDetail({ label, what, children }: { label?: string; what: string; children: ReactNode }) {
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -224,11 +225,60 @@ function RecordDetail({ text, label, what }: { text: string; label?: string; wha
         {open ? `Hide ${what}` : `Show ${what}`}
       </button>
       {open && (
-        <pre className="mt-1.5 rounded-md bg-muted/60 px-3 py-2 font-sans text-xs leading-relaxed whitespace-pre-wrap text-neutral-700">
-          {label && <span className="mb-1 block font-semibold text-neutral-500">{label}:</span>}
-          {text.split('\n').slice(1).join('\n')}
-        </pre>
+        <div className="bv-reveal mt-1.5 space-y-1.5 rounded-md bg-muted/50 px-3 py-2 text-[13px] leading-relaxed text-neutral-800">
+          {label && <p className="text-xs font-medium text-neutral-500">{label}:</p>}
+          {children}
+        </div>
       )}
+    </>
+  );
+}
+
+/** The same struck-out and highlighted look as the review, so the record reads like it. */
+function RecordBody({ view, d, timezone, made }: { view: ChangeView; d: Decisions; timezone: string; made: boolean }) {
+  if (view.type === 'delete')
+    return (
+      <ul className="space-y-0.5">
+        {view.change.items.map((i) => (
+          <li key={i.title} className="flex items-center gap-1.5">
+            <Trash2 className="h-3.5 w-3.5 text-neutral-400" aria-hidden />
+            {i.title} <span className="text-xs text-neutral-500">({i.type})</span>
+          </li>
+        ))}
+      </ul>
+    );
+  const shown = made ? d : { ...d, undone: {}, picks: {} };
+  const left = made ? leftSettings(view, d, timezone) : [];
+  return (
+    <>
+      {view.type === 'settings' &&
+        effectiveSettings(view, shown, timezone).map((s) => {
+          const kept = left.find((l) => l.field === s.field);
+          return (
+            <p key={s.field}>
+              <span className="text-neutral-500">{s.label}: </span>
+              {kept ? (
+                <>
+                  {s.before} <span className="text-xs text-amber-800">left as is</span>
+                </>
+              ) : (
+                <Suggestion before={s.before} after={s.after} />
+              )}
+            </p>
+          );
+        })}
+      {view.hunks.map((h) => {
+        const kept = !made || !d.undone[h.hunk.id];
+        return (
+          <p key={h.hunk.id}>
+            <span className="text-neutral-500">
+              {h.hunk.section ? `Under “${h.hunk.section}”: ` : view.type === 'settings' ? (view.noun === 'Assignment' ? 'Instructions: ' : 'Prompt: ') : ''}
+            </span>
+            <Suggestion before={h.hunk.before} after={h.hunk.after} kept={kept} />
+            {!kept && <span className="ml-1 text-xs text-neutral-500">left as is</span>}
+          </p>
+        );
+      })}
     </>
   );
 }
