@@ -57,14 +57,16 @@ export function ProposalCard(p: Props) {
             <p className="text-xs text-muted-foreground">
               {p.revising.length > 0 ? (
                 <>
-                  {editing ? '' : `${plural(p.views.length - p.revising.length, 'change')} still to decide. `}
+                  {editing ? '' : `${plural(t.undecided, 'change')} still to decide. `}
                   {editing ? 'What you saved stands until you save again.' : `Your saved ${listJoin(p.views.filter((v) => p.revising.includes(v.id)).map((v) => v.title))} stands until you save again.`}{' '}
                   <button type="button" onClick={p.onCancelRevising} className="bv-press font-medium text-primary-700 underline underline-offset-2 hover:text-primary-900">
                     Cancel and keep it as saved
                   </button>
                 </>
               ) : p.leftover
-                ? `${plural(p.views.length, 'change')} still to decide. Take your time.`
+                ? t.undecided > 0
+                  ? `${plural(t.undecided, 'change')} still to decide. Take your time.`
+                  : 'Everything here has an answer. Save when you’re ready.'
                 : `${plural(p.views.length, 'change')} to ${courseCode}. ${readyLine(p.views, p.decisions)} Times are ${timezoneName(p.timezone)}.`}
             </p>
           </div>
@@ -99,6 +101,19 @@ export function ProposalCard(p: Props) {
           {!(p.leftover && t.undecided === p.views.length) && <p>{afterSaveLine(p.views, p.decisions)}</p>}
           {off.map((m) => {
             const source = p.all.find((v) => v.id === m.sourceId)?.title ?? 'another change';
+            if (!m.whole)
+              return (
+                <p key={m.hunk.hunk.id} className="font-medium text-red-700">
+                  1 sentence on {m.view.title} is out of step with {source}.{' '}
+                  <button
+                    type="button"
+                    onClick={() => !p.open.has(m.view.id) && p.onToggleOpen(m.view.id)}
+                    className="underline underline-offset-2 hover:text-red-900"
+                  >
+                    {p.open.has(m.view.id) ? 'It’s marked above' : 'Show it'}
+                  </button>
+                </p>
+              );
             return (
               <p key={m.hunk.hunk.id} className="font-medium text-red-700">
                 {m.kind === 'stale'

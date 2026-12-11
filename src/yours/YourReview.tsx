@@ -44,6 +44,8 @@ export function YourReview() {
       return;
     }
     setDecisions((d) => ({ ...d, choice: { ...d.choice, [id]: c }, armed: { ...d.armed, [id]: false } }));
+    // Marking a module for deletion shows what goes with it.
+    if (c === 'approve' && view?.type === 'delete') setOpen((s) => new Set(s).add(id));
   };
   const keepHunk = (hunkId: string, kept: boolean) =>
     setDecisions((d) =>

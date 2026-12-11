@@ -433,8 +433,9 @@ export function professorNote(views: ChangeView[], d: Decisions, course: string,
     }
   }
   const code = course.split(':')[0];
-  const out = [`Here's what I'm planning to change in ${code}. Times are ${timezoneName(timezone)}.`, ...paras];
-  if (questions.length) out.push(`Before I go ahead:\n${questions.map((q) => `- ${q}`).join('\n')}`);
+  const out = [`Hi,\n\nHere's what I'm planning to change in ${code}. Times are ${timezoneName(timezone)}.`];
+  if (questions.length) out.push(`Two quick questions first:\n${questions.map((q) => `- ${q}`).join('\n')}`.replace('Two quick questions', questions.length === 1 ? 'One quick question' : `${questions.length === 2 ? 'Two' : questions.length} quick questions`));
+  out.push(...paras);
   out.push('Nothing is live for students yet. Let me know if anything looks off.');
   return out.join('\n\n');
 }

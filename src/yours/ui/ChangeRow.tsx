@@ -399,8 +399,7 @@ function Interpretation({
               {formatDue(o.value, timezone)}
             </span>
             <span className="block text-[11px] text-neutral-600">
-              {o.mine ? 'My guess: ' : ''}
-              {o.why}
+              {o.mine ? `My guess: ${o.why}` : o.why.charAt(0).toUpperCase() + o.why.slice(1)}
             </span>
           </button>
         ))}
