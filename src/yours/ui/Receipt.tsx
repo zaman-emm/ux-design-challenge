@@ -1,6 +1,6 @@
 import { AlertTriangle, CheckCircle2, CircleSlash, Download, RotateCcw, Trash2, Undo2 } from 'lucide-react';
 import { cn } from '@/lib/cn';
-import { type ChangeView, type Decisions, beforeAfterText, outOfStep, summarize } from '../model/review';
+import { type ChangeView, type Decisions, beforeAfterText, mismatchesFor, summarize } from '../model/review';
 import { useEffect, useRef, useState } from 'react';
 import { plural } from '../model/format';
 import { BevelCard, BevelMark, CopyButton } from './parts';
@@ -19,7 +19,7 @@ interface Props {
   onPutBack: (id: string) => void;
   onSaveAgain: (id: string) => void;
   onBringBack: (id: string) => void;
-  onUndoHunk: (hunkId: string) => void;
+  onKeepHunk: (hunkId: string, kept: boolean) => void;
   onStartOver: () => void;
 }
 
@@ -39,7 +39,7 @@ export function Receipt(p: Props) {
   useEffect(() => {
     heading.current?.focus();
   }, [p.savedAt]);
-  const isOff = (id: string) => p.outcomes[id] !== undefined && p.outcomes[id] !== 'saved';
+  const sourceOn = (id: string) => (p.outcomes[id] === undefined ? undefined : p.outcomes[id] === 'saved');
 
   return (
     <BevelCard tone="done">
@@ -60,7 +60,9 @@ export function Receipt(p: Props) {
             <p className="text-xs text-neutral-600" aria-live="polite">
               {anySaved
                 ? `Here’s what you decided. Students see the saved changes once ${courseCode} is sent to Canvas. Until then you can change any of these.`
-                : `You turned these down, so ${courseCode} stays as it was.`}
+                : done.every((v) => p.outcomes[v.id] === 'dismissed')
+                  ? `You dismissed these without deciding, so ${courseCode} stays as it was.`
+                  : `You turned these down, so ${courseCode} stays as it was.`}
               {p.waiting.length > 0 && ` ${plural(p.waiting.length, 'change')} still waiting on you below.`}
             </p>
           </div>
@@ -69,7 +71,7 @@ export function Receipt(p: Props) {
       <ul>
         {done.map((v) => {
           const o = p.outcomes[v.id];
-          const stale = o === 'saved' ? outOfStep(v, p.decisions, isOff) : [];
+          const off = o === 'saved' ? mismatchesFor(v, p.decisions, sourceOn) : [];
           return (
             <li key={v.id} className="flex items-start gap-3 border-t px-4 py-2.5 first:border-t-0">
               <OutcomeIcon outcome={o} view={v} />
@@ -84,12 +86,18 @@ export function Receipt(p: Props) {
                   text={beforeAfterText(v, p.decisions, p.timezone)}
                   label={o === 'saved' ? undefined : 'Bevel suggested, not made'}
                 />
-                {stale.map((h) => (
-                  <p key={h.hunk.id} className="mt-1 flex flex-wrap items-center gap-1.5 text-xs font-medium text-red-700">
+                {off.map((m) => (
+                  <p key={m.hunk.hunk.id} className="mt-1 flex flex-wrap items-center gap-1.5 text-xs font-medium text-red-700">
                     <AlertTriangle className="h-3.5 w-3.5" aria-hidden />
-                    This still says “{h.hunk.after}”, which no longer matches.
-                    <button type="button" onClick={() => p.onUndoHunk(h.hunk.id)} className="underline underline-offset-2 hover:text-red-900">
-                      Put that sentence back too
+                    {m.kind === 'stale'
+                      ? `This still says “${m.hunk.hunk.after}”, which no longer matches.`
+                      : `This still says “${m.hunk.hunk.before}”, which is now out of date.`}
+                    <button
+                      type="button"
+                      onClick={() => p.onKeepHunk(m.hunk.hunk.id, m.kind === 'missing')}
+                      className="underline underline-offset-2 hover:text-red-900"
+                    >
+                      {m.kind === 'stale' ? 'Put that sentence back too' : 'Update that sentence too'}
                     </button>
                   </p>
                 ))}
@@ -187,13 +195,15 @@ function RecordDetail({ text, label, what }: { text: string; label?: string; wha
 function RequestCheck({ done, waiting, outcomes }: { done: ChangeView[]; waiting: ChangeView[]; outcomes: Record<string, Outcome> }) {
   const asks = [...done, ...waiting].filter((v) => v.clause);
   if (asks.length === 0) return null;
-  const made = done.filter((v) => v.clause && outcomes[v.id] === 'saved').length;
+  const made = done.filter((v) => v.clause && v.type !== 'delete' && outcomes[v.id] === 'saved').length;
+  const marked = done.filter((v) => v.clause && v.type === 'delete' && outcomes[v.id] === 'saved').length;
   const declined = done.filter((v) => v.clause && outcomes[v.id] === 'rejected').length;
   const undone = done.filter((v) => v.clause && outcomes[v.id] === 'putBack').length;
   const dismissed = done.filter((v) => v.clause && outcomes[v.id] === 'dismissed').length;
   const held = waiting.filter((v) => v.clause).length;
   const parts = [
-    made > 0 ? `${made} done` : '',
+    made > 0 ? `${made} saved` : '',
+    marked > 0 ? `${marked} marked for deletion` : '',
     held > 0 ? `${held} waiting on you` : '',
     declined > 0 ? `${declined} turned down by you` : '',
     undone > 0 ? `${undone} put back by you` : '',

@@ -18,6 +18,13 @@ export function YourReview() {
   const tz = turn.course.timezone;
 
   const pending = views.filter((v) => !outcomes[v.id]);
+  /** Is a change going ahead? Saved counts; otherwise it's the pending decision. */
+  const sourceOn = (id: string): boolean | undefined => {
+    const o = outcomes[id];
+    if (o) return o === 'saved';
+    const c = decisions.choice[id];
+    return c === undefined ? undefined : c === 'approve';
+  };
 
   // Approving a change with an open guess is an explicit yes to that guess: record it as
   // confirmed, so the flag resolves and the record says the person chose it.
@@ -77,7 +84,8 @@ export function YourReview() {
       delete next[id];
       return next;
     });
-    setDecisions((d) => ({ ...d, choice: { ...d.choice, [id]: undefined } }));
+    const start = initialDecisions(views).choice[id];
+    setDecisions((d) => ({ ...d, choice: { ...d.choice, [id]: start } }));
   };
 
   const reset = () => {
@@ -102,7 +110,7 @@ export function YourReview() {
             onPutBack={(id) => setOutcomes((o) => ({ ...o, [id]: 'putBack' }))}
             onSaveAgain={(id) => setOutcomes((o) => ({ ...o, [id]: 'saved' }))}
             onBringBack={bringBack}
-            onUndoHunk={(hunkId) => keepHunk(hunkId, false)}
+            onKeepHunk={keepHunk}
             onStartOver={reset}
           />
         )}
@@ -122,6 +130,7 @@ export function YourReview() {
             onPick={pick}
             onSave={save}
             onDismiss={dismiss}
+            sourceOn={sourceOn}
           />
         )}
       </div>

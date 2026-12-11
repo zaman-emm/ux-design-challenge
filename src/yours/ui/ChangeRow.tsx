@@ -28,7 +28,8 @@ import {
   effectiveSettings,
   keptHunks,
   needsALook,
-  outOfStep,
+  mismatchesFor,
+  type Mismatch,
   summarize,
 } from '../model/review';
 import { CopyButton, DecisionControl, Flag, KeepToggle, Note, Suggestion } from './parts';
@@ -44,6 +45,8 @@ export interface RowProps {
   onChoice: (c: Choice) => void;
   onKeepHunk: (hunkId: string, kept: boolean) => void;
   onPick: (field: string, value: unknown) => void;
+  /** Is another change going ahead? Undefined while undecided. */
+  sourceOn: (changeId: string) => boolean | undefined;
 }
 
 const ICONS = { Assignment: ClipboardList, Discussion: MessagesSquare };
@@ -127,7 +130,7 @@ export function ChangeRow(props: RowProps) {
 }
 
 /** Flags under the summary: why this one wants a look, before anything is opened. */
-function RowFlags({ view, decisions, timezone }: RowProps) {
+function RowFlags({ view, all, decisions, timezone, sourceOn }: RowProps) {
   const flags: ReactNode[] = [];
   const undecided = decisions.choice[view.id] === undefined;
   if (view.type === 'settings' && view.interpretation) {
@@ -179,11 +182,13 @@ function RowFlags({ view, decisions, timezone }: RowProps) {
           {leftOut === 1 ? '1 sentence left as is' : `${leftOut} sentences left as is`}
         </Flag>,
       );
-    if (outOfStep(view, decisions, (id) => decisions.choice[id] === 'reject').length > 0)
+    const off = mismatchesFor(view, decisions, sourceOn);
+    if (off.length > 0)
       flags.push(
         <Flag key="stale" tone="red">
           <AlertTriangle className="h-3 w-3" aria-hidden />
-          Out of step with a change you rejected
+          {off.length === 1 ? '1 sentence out of step' : `${off.length} sentences out of step`} with{' '}
+          {all.find((v) => v.id === off[0].sourceId)?.title ?? 'another change'}
         </Flag>,
       );
   }
@@ -214,7 +219,7 @@ function Asked({ clause }: { clause: string }) {
   );
 }
 
-function SettingsDetail({ view, all, decisions, timezone, onKeepHunk, onPick }: RowProps & { view: SettingsView }) {
+function SettingsDetail({ view, all, decisions, timezone, onKeepHunk, onPick, sourceOn }: RowProps & { view: SettingsView }) {
   const lines = effectiveSettings(view, decisions, timezone);
   const rejected = decisions.choice[view.id] === 'reject';
   return (
@@ -250,6 +255,7 @@ function SettingsDetail({ view, all, decisions, timezone, onKeepHunk, onPick }: 
           all={all}
           decisions={decisions}
           onKeep={onKeepHunk}
+          sourceOn={sourceOn}
         />
       ) : (
         <p className="text-xs text-muted-foreground">
@@ -339,14 +345,16 @@ function Sentences({
   all,
   decisions,
   onKeep,
+  sourceOn,
 }: {
+  sourceOn: RowProps['sourceOn'];
   heading?: string;
   view: SettingsView | PageView;
   all: ChangeView[];
   decisions: Decisions;
   onKeep: (id: string, kept: boolean) => void;
 }) {
-  const stale = new Set(outOfStep(view, decisions, (id) => decisions.choice[id] === 'reject').map((h) => h.hunk.id));
+  const off = new Map(mismatchesFor(view, decisions, sourceOn).map((m) => [m.hunk.hunk.id, m]));
   return (
     <div className="overflow-hidden rounded-lg ring-1 ring-border">
       {heading && (
@@ -358,7 +366,7 @@ function Sentences({
             key={h.hunk.id}
             h={h}
             kept={!decisions.undone[h.hunk.id]}
-            stale={stale.has(h.hunk.id)}
+            mismatch={off.get(h.hunk.id)}
             followsTitle={followsTitle(h, all)}
             onKeep={(k) => onKeep(h.hunk.id, k)}
           />
@@ -371,13 +379,13 @@ function Sentences({
 function SentenceRow({
   h,
   kept,
-  stale,
+  mismatch,
   followsTitle,
   onKeep,
 }: {
   h: HunkView;
   kept: boolean;
-  stale: boolean;
+  mismatch?: Mismatch;
   followsTitle?: string;
   onKeep: (kept: boolean) => void;
 }) {
@@ -402,12 +410,18 @@ function SentenceRow({
               </p>
             </>
           )}
-          {stale && kept && (
-            <p className="mt-1 flex items-center gap-1.5 text-xs font-medium text-red-700">
+          {mismatch && (
+            <p className="mt-1 flex flex-wrap items-center gap-1.5 text-xs font-medium text-red-700">
               <AlertTriangle className="h-3.5 w-3.5" aria-hidden />
-              You rejected {followsTitle ?? 'the change this goes with'}, so this would be wrong.
-              <button type="button" onClick={() => onKeep(false)} className="underline underline-offset-2 hover:text-red-900">
-                Leave this sentence as is
+              {mismatch.kind === 'stale'
+                ? `${followsTitle ?? 'The change this goes with'} isn’t changing, so this would be wrong.`
+                : `${followsTitle ?? 'The change this goes with'} is changing, so this would be out of date.`}
+              <button
+                type="button"
+                onClick={() => onKeep(mismatch.kind === 'missing')}
+                className="underline underline-offset-2 hover:text-red-900"
+              >
+                {mismatch.kind === 'stale' ? 'Leave this sentence as is' : 'Update this sentence too'}
               </button>
             </p>
           )}
@@ -447,10 +461,10 @@ function followsTitle(h: HunkView, all: ChangeView[]): string | undefined {
   return p.kind === 'follows' ? all.find((v) => v.id === p.changeId)?.title : undefined;
 }
 
-function PageDetail({ view, all, decisions, onKeepHunk }: RowProps & { view: PageView }) {
+function PageDetail({ view, all, decisions, onKeepHunk, sourceOn }: RowProps & { view: PageView }) {
   return (
     <div className="space-y-2">
-      <Sentences view={view} all={all} decisions={decisions} onKeep={onKeepHunk} />
+      <Sentences view={view} all={all} decisions={decisions} onKeep={onKeepHunk} sourceOn={sourceOn} />
       {view.body.sameStructure && (
         <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
           <ListChecks className="h-3.5 w-3.5" aria-hidden />

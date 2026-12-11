@@ -287,17 +287,35 @@ export function saveLabel(t: Tally): string {
 }
 
 /**
- * Saved sentences that were written to match another change the person has since rejected or
- * put back. They now say something that isn't true (e.g. the old due date moved, the page
- * still says the new one).
+ * A sentence written to match another change has to move with that change. It's out of step
+ * when it's kept but the other change won't happen ("stale": the page says Feb 12, the
+ * assignment stays due Feb 5), or left as is while the other change goes ahead ("missing": the
+ * page still says Feb 5, the assignment is now due Feb 12).
+ *
+ * `sourceOn` says whether the other change is going ahead: true, false, or undefined while
+ * the person hasn't decided (no warning then).
  */
-export function outOfStep(
+export interface Mismatch {
+  hunk: HunkView;
+  kind: 'stale' | 'missing';
+  sourceId: string;
+}
+
+export function mismatchesFor(
   view: ChangeView,
   d: Decisions,
-  isOff: (changeId: string) => boolean,
-): HunkView[] {
+  sourceOn: (changeId: string) => boolean | undefined,
+): Mismatch[] {
   if (view.type === 'delete') return [];
-  return keptHunks(view, d).filter(
-    (h) => h.provenance.kind === 'follows' && h.provenance.changeId !== view.id && isOff(h.provenance.changeId),
-  );
+  const out: Mismatch[] = [];
+  for (const h of view.hunks) {
+    const p = h.provenance;
+    if (p.kind !== 'follows' || p.changeId === view.id) continue;
+    const on = sourceOn(p.changeId);
+    if (on === undefined) continue;
+    const kept = !d.undone[h.hunk.id];
+    if (kept && !on) out.push({ hunk: h, kind: 'stale', sourceId: p.changeId });
+    if (!kept && on) out.push({ hunk: h, kind: 'missing', sourceId: p.changeId });
+  }
+  return out;
 }

@@ -1,7 +1,7 @@
 import { Trash2 } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { plural, timezoneName } from '../model/format';
-import { type ChangeView, type Choice, type Decisions, type Tally, outOfStep, saveLabel, tally } from '../model/review';
+import { type ChangeView, type Choice, type Decisions, type Tally, mismatchesFor, saveLabel, tally } from '../model/review';
 import { ChangeRow } from './ChangeRow';
 import { BevelCard, BevelMark } from './parts';
 
@@ -21,14 +21,15 @@ interface Props {
   onPick: (id: string, field: string, value: unknown) => void;
   onSave: () => void;
   onDismiss: () => void;
+  sourceOn: (changeId: string) => boolean | undefined;
 }
 
 export function ProposalCard(p: Props) {
   const t = tally(p.views, p.decisions);
   const courseCode = p.course.split(':')[0];
-  const stale = p.views
+  const off = p.views
     .filter((v) => p.decisions.choice[v.id] === 'approve')
-    .flatMap((v) => outOfStep(v, p.decisions, (id) => p.decisions.choice[id] === 'reject'));
+    .flatMap((v) => mismatchesFor(v, p.decisions, p.sourceOn).map((m) => ({ ...m, view: v })));
   const canFinish = t.edits + t.deletes + t.skipped + t.kept > 0;
   return (
     <BevelCard>
@@ -39,7 +40,7 @@ export function ProposalCard(p: Props) {
             <h3 className="text-sm font-semibold">{p.leftover ? 'Still waiting on you' : p.title}</h3>
             <p className="text-xs text-muted-foreground">
               {p.leftover
-                ? `${plural(p.views.length, 'change')} you held back. Decide when you’re ready.`
+                ? `${plural(p.views.length, 'change')} still to decide. Take your time.`
                 : `${plural(p.views.length, 'change')} to ${courseCode}. Open any one to see exactly what it does. Times are ${timezoneName(p.timezone)}.`}
             </p>
           </div>
@@ -60,32 +61,37 @@ export function ProposalCard(p: Props) {
             onChoice={(c) => p.onChoice(view.id, c)}
             onKeepHunk={p.onKeepHunk}
             onPick={(field, value) => p.onPick(view.id, field, value)}
+            sourceOn={p.sourceOn}
           />
         ))}
       </div>
 
       <footer className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t bg-muted/40 px-4 py-3">
-        <div className="min-w-0 text-xs leading-relaxed text-neutral-600">
+        <div className="min-w-0 flex-1 basis-96 text-xs leading-relaxed text-neutral-600">
           <p>
             <span className="font-semibold text-neutral-900">Saving keeps these in Bevel.</span> Nothing goes to Canvas or
             students until you send {courseCode} to Canvas, which is a separate step.
           </p>
           <p>{afterSaveLine(t)}</p>
-          {stale.length > 0 && (
-            <p className="font-medium text-red-700">
-              {stale.length === 1 ? '1 sentence you’re saving' : `${stale.length} sentences you’re saving`} won’t match a
-              change you rejected.{' '}
-              <button
-                type="button"
-                onClick={() => stale.forEach((h) => p.onKeepHunk(h.hunk.id, false))}
-                className="underline underline-offset-2 hover:text-red-900"
-              >
-                Leave {stale.length === 1 ? 'it' : 'them'} as is
-              </button>
-            </p>
-          )}
+          {off.map((m) => {
+            const source = p.all.find((v) => v.id === m.sourceId)?.title ?? 'another change';
+            return (
+              <p key={m.hunk.hunk.id} className="font-medium text-red-700">
+                {m.kind === 'stale'
+                  ? `${m.view.title} would match ${source}, which isn’t changing.`
+                  : `${m.view.title} would be out of date: ${source} is changing.`}{' '}
+                <button
+                  type="button"
+                  onClick={() => p.onKeepHunk(m.hunk.hunk.id, m.kind === 'missing')}
+                  className="underline underline-offset-2 hover:text-red-900"
+                >
+                  {m.kind === 'stale' ? 'Leave that sentence as is' : 'Update that sentence too'}
+                </button>
+              </p>
+            );
+          })}
         </div>
-        <div className="ml-auto flex items-center gap-2">
+        <div className="ml-auto flex flex-shrink-0 items-center gap-2">
           <button
             type="button"
             onClick={p.onDismiss}
