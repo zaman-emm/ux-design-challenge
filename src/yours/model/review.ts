@@ -1,0 +1,218 @@
+/**
+ * The review's view model: everything the UI shows, derived once from the agent's turn, plus
+ * the shape of the person's decisions.
+ */
+import type { AgentTurn, ModuleDeletion, PageEdit, ProposedChange, TypedEdit } from '@/data/types';
+import { BODY_FIELDS, describeSetting, plural, type SettingLine } from './format';
+import { type Interpretation, interpretations, type Provenance, clauseFor, hunkProvenance } from './provenance';
+import { type BodyDiff, diffBodies, type Hunk } from './textDiff';
+
+export interface HunkView {
+  hunk: Hunk;
+  provenance: Provenance;
+}
+
+interface Base {
+  id: string;
+  number: number;
+  title: string;
+  /** The sentence of the person's request this answers. */
+  clause?: string;
+}
+
+export interface SettingsView extends Base {
+  type: 'settings';
+  change: TypedEdit;
+  noun: 'Assignment' | 'Discussion';
+  settings: SettingLine[];
+  body: BodyDiff;
+  hunks: HunkView[];
+  interpretation?: Interpretation;
+  published: boolean;
+}
+
+export interface PageView extends Base {
+  type: 'page';
+  change: PageEdit;
+  body: BodyDiff;
+  hunks: HunkView[];
+}
+
+export interface DeleteView extends Base {
+  type: 'delete';
+  change: ModuleDeletion;
+  /** Items in this turn's other changes that share a name with something being deleted. */
+  namesakes: string[];
+}
+
+export type ChangeView = SettingsView | PageView | DeleteView;
+
+const TERM_SUFFIX = /\s*\((?:Fall|Spring|Summer|Winter) \d{4}\)\s*$/;
+
+export function buildViews(turn: AgentTurn): ChangeView[] {
+  const tz = turn.course.timezone;
+  const notes = interpretations(turn);
+  return turn.changes.map((change, i): ChangeView => {
+    const base = { id: change.id, number: i + 1, title: change.title, clause: clauseFor(change, turn.request) };
+    switch (change.kind) {
+      case 'update_assignment':
+      case 'update_discussion': {
+        const body = diffBodies(change.currentBodyHtml, change.proposedBodyHtml, change.id);
+        return {
+          ...base,
+          type: 'settings',
+          change,
+          noun: change.kind === 'update_assignment' ? 'Assignment' : 'Discussion',
+          settings: change.fieldChanges
+            .filter((f) => !BODY_FIELDS.has(f.field))
+            .map((f) => describeSetting(f.field, f.from, f.to, tz)),
+          body,
+          hunks: body.hunks.map((hunk) => ({ hunk, provenance: hunkProvenance(hunk, change, turn) })),
+          interpretation: notes.find((n) => n.changeId === change.id),
+          published: change.fields.published === true,
+        };
+      }
+      case 'update_page': {
+        const body = diffBodies(change.currentHtml, change.proposedHtml, change.id);
+        return {
+          ...base,
+          type: 'page',
+          change,
+          body,
+          hunks: body.hunks.map((hunk) => ({ hunk, provenance: hunkProvenance(hunk, change, turn) })),
+        };
+      }
+      case 'delete_module': {
+        const others = new Set(turn.changes.filter((c) => c.id !== change.id).map((c) => c.title));
+        const namesakes = change.items
+          .map((item) => item.title.replace(TERM_SUFFIX, ''))
+          .filter((t) => others.has(t));
+        return { ...base, title: change.title, type: 'delete', change, namesakes };
+      }
+    }
+  });
+}
+
+/**
+ * approve, reject, or not yet decided. Undecided changes are held: saving leaves them in the
+ * card for later, so a person can check one with faculty and save the rest. Only a deletion
+ * starts undecided; the three edits are what the person asked for, so they start approved.
+ */
+export type Choice = 'approve' | 'reject' | undefined;
+
+export interface Decisions {
+  choice: Record<string, Choice>;
+  /** Hunk id → kept? Missing means kept. */
+  undone: Record<string, boolean>;
+  /** Change id → field → value the person picked instead of the agent's. */
+  picks: Record<string, Record<string, unknown>>;
+}
+
+export function initialDecisions(changes: ProposedChange[]): Decisions {
+  const choice: Record<string, Choice> = {};
+  for (const c of changes) choice[c.id] = c.kind === 'delete_module' ? undefined : 'approve';
+  return { choice, undone: {}, picks: {} };
+}
+
+export function keptHunks(view: SettingsView | PageView, d: Decisions): HunkView[] {
+  return view.hunks.filter((h) => !d.undone[h.hunk.id]);
+}
+
+export interface Tally {
+  edits: number;
+  deletes: number;
+  undecided: number;
+  skipped: number;
+}
+
+export function tally(views: ChangeView[], d: Decisions): Tally {
+  const t: Tally = { edits: 0, deletes: 0, undecided: 0, skipped: 0 };
+  for (const v of views) {
+    const c = d.choice[v.id];
+    if (c === undefined) t.undecided++;
+    else if (c === 'reject') t.skipped++;
+    else if (v.type === 'delete') t.deletes++;
+    else t.edits++;
+  }
+  return t;
+}
+
+/** The settings as they'd be after saving, with any value the person picked instead. */
+export function effectiveSettings(view: SettingsView, d: Decisions, timezone: string): SettingLine[] {
+  const picks = d.picks[view.id] ?? {};
+  return view.change.fieldChanges
+    .filter((f) => !BODY_FIELDS.has(f.field))
+    .map((f) => describeSetting(f.field, f.from, f.field in picks ? picks[f.field] : f.to, timezone));
+}
+
+/** One line that says what a change does, in the person's terms. */
+export function summarize(view: ChangeView, d: Decisions, timezone: string): string {
+  switch (view.type) {
+    case 'settings': {
+      const parts = effectiveSettings(view, d, timezone).map((s) => {
+        if (s.field === 'due_at') return s.after === 'No due date' ? 'no due date' : `due ${s.after}`;
+        if (s.field === 'submission_types') return `students ${s.after.toLowerCase()}`;
+        return s.after.charAt(0).toLowerCase() + s.after.slice(1);
+      });
+      const kept = keptHunks(view, d).length;
+      if (kept > 0) parts.push(view.noun === 'Assignment' ? 'instructions reworded to match' : 'prompt reworded');
+      const text = parts.join(' · ');
+      return text.charAt(0).toUpperCase() + text.slice(1);
+    }
+    case 'page': {
+      const kept = keptHunks(view, d);
+      if (kept.length === 0) return 'Nothing on the page changes';
+      const where = [...new Set(kept.map((h) => h.hunk.section).filter(Boolean))].map((s) => `“${s}”`);
+      return `${plural(kept.length, 'edit')}, under ${listJoin(where)}. Everything else on the page stays word for word.`;
+    }
+    case 'delete': {
+      const kinds = view.change.items.map((i) => ITEM_NOUNS[i.type]);
+      return `Removes the module and the ${plural(kinds.length, 'item')} in it: ${listJoin(kinds)}`;
+    }
+  }
+}
+
+export const ITEM_NOUNS: Record<string, string> = {
+  page: 'a page',
+  assignment: 'an assignment',
+  discussion: 'a discussion',
+  quiz: 'a quiz',
+  file: 'a file',
+};
+
+export function listJoin(items: string[]): string {
+  if (items.length <= 1) return items.join('');
+  return `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`;
+}
+
+/** Plain-text before/after for one change, to paste into an email to faculty. */
+export function beforeAfterText(view: ChangeView, d: Decisions, timezone: string): string {
+  const lines: string[] = [];
+  switch (view.type) {
+    case 'settings':
+      lines.push(`${view.title} (${view.noun.toLowerCase()})`);
+      for (const s of effectiveSettings(view, d, timezone)) lines.push(`${s.label}: ${s.before} → ${s.after}`);
+      for (const h of keptHunks(view, d)) lines.push(`Before: ${h.hunk.before || '(nothing)'}`, `After:  ${h.hunk.after || '(removed)'}`);
+      break;
+    case 'page':
+      lines.push(`${view.title} (page)`);
+      for (const h of keptHunks(view, d)) {
+        if (h.hunk.section) lines.push(`Under “${h.hunk.section}”:`);
+        lines.push(`  Before: ${h.hunk.before || '(nothing)'}`, `  After:  ${h.hunk.after || '(removed)'}`);
+      }
+      break;
+    case 'delete':
+      lines.push(`Delete module “${view.title}”, with:`);
+      for (const i of view.change.items) lines.push(`  - ${i.title} (${i.type})`);
+      break;
+  }
+  return lines.join('\n');
+}
+
+export function saveLabel(edits: number, deletes: number): string {
+  if (edits === 0 && deletes === 0) return 'Nothing approved yet';
+  const parts: string[] = [];
+  if (edits > 0) parts.push(`Save ${plural(edits, 'change')}`);
+  if (deletes > 0) parts.push(edits > 0 ? `delete ${plural(deletes, 'module')}` : `Delete ${plural(deletes, 'module')}`);
+  return parts.join(' and ');
+}
