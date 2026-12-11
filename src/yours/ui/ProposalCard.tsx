@@ -96,7 +96,7 @@ export function ProposalCard(p: Props) {
             <span className="font-semibold text-neutral-900">Saving keeps these in Bevel.</span> Students see nothing until
             you send {courseCode} to Canvas, a separate step.
           </p>
-          <p>{afterSaveLine(t)}</p>
+          <p>{afterSaveLine(p.views, p.decisions)}</p>
           {off.map((m) => {
             const source = p.all.find((v) => v.id === m.sourceId)?.title ?? 'another change';
             return (
@@ -145,7 +145,9 @@ export function ProposalCard(p: Props) {
             {saveLabel(t)}
           </button>
           ) : (
-            <span className="text-xs font-medium text-neutral-600">Choose for each change to save</span>
+            <span className="text-xs font-medium text-neutral-600">
+              {p.views.length <= 2 ? `Approve or reject ${listJoin(p.views.map((v) => v.title))} to save` : 'Approve or reject a change to save'}
+            </span>
           )}
         </div>
       </footer>
@@ -153,14 +155,17 @@ export function ProposalCard(p: Props) {
   );
 }
 
-function afterSaveLine(t: Tally): string {
-  const bits: string[] = [];
-  if (t.undecided > 0) bits.push(`${plural(t.undecided, 'change')} you haven’t decided on will wait here`);
-  if (t.skipped > 0) bits.push(`${t.skipped === 1 ? 'the change' : `${t.skipped} changes`} you rejected won’t happen`);
-  if (t.kept > 0) bits.push('the module stays');
-  if (bits.length === 0) return 'You can put any of them back afterwards.';
-  const s = bits.join(', and ');
-  return `${s.charAt(0).toUpperCase()}${s.slice(1)}.`;
+function afterSaveLine(views: ChangeView[], d: Decisions): string {
+  const named = (pred: (v: ChangeView) => boolean) => listJoin(views.filter(pred).map((v) => v.title));
+  const waiting = named((v) => d.choice[v.id] === undefined);
+  const notChanging = named((v) => d.choice[v.id] === 'reject' && v.type !== 'delete');
+  const moduleStays = views.find((v) => v.type === 'delete' && d.choice[v.id] === 'reject');
+  const bits = [
+    waiting && `Waiting here: ${waiting}.`,
+    notChanging && `Won’t change: ${notChanging}.`,
+    moduleStays && `“${moduleStays.title}” stays.`,
+  ].filter(Boolean);
+  return bits.length ? bits.join(' ') : 'You can undo any of them afterwards.';
 }
 
 /** Counts in the same words the buttons use. */
@@ -170,7 +175,7 @@ function TallyLine({ t }: { t: Tally }) {
     { n: t.deletes, label: 'to delete', dot: 'bg-red-600' },
     { n: t.undecided, label: 'not decided', dot: 'border-2 border-amber-500', text: 'font-medium text-amber-800' },
     { n: t.skipped, label: 'rejected', dot: 'bg-neutral-400', text: 'text-neutral-600' },
-    { n: t.kept, label: 'kept', dot: 'bg-neutral-400', text: 'text-neutral-600' },
+    { n: t.kept, label: 'not deleted', dot: 'bg-neutral-400', text: 'text-neutral-600' },
   ];
   return (
     <p className="flex items-center gap-3 text-xs" aria-live="polite">
