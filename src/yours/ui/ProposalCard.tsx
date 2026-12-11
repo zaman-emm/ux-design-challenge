@@ -2,6 +2,7 @@ import { Trash2 } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { plural, timezoneName } from '../model/format';
 import { type ChangeView, type Choice, type Decisions, type Tally, mismatchesFor, saveLabel, tally } from '../model/review';
+import { changedPhrase } from '../model/textDiff';
 import { ChangeRow } from './ChangeRow';
 import { BevelCard, BevelMark } from './parts';
 
@@ -78,8 +79,8 @@ export function ProposalCard(p: Props) {
             return (
               <p key={m.hunk.hunk.id} className="font-medium text-red-700">
                 {m.kind === 'stale'
-                  ? `${m.view.title} would match ${source}, which isn’t changing.`
-                  : `${m.view.title} would be out of date: ${source} is changing.`}{' '}
+                  ? `${m.view.title} would say “${changedPhrase(m.hunk.hunk.before, m.hunk.hunk.after, 'after')}”, but ${source} isn’t changing.`
+                  : `${m.view.title} would still say “${changedPhrase(m.hunk.hunk.before, m.hunk.hunk.after, 'before')}”, but ${source} is changing.`}{' '}
                 <button
                   type="button"
                   onClick={() => p.onKeepHunk(m.hunk.hunk.id, m.kind === 'missing')}

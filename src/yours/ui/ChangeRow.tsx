@@ -202,7 +202,7 @@ function RowFlags({ view, all, decisions, timezone, sourceOn }: RowProps) {
   if (flags.length === 0) return null;
   return (
     <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-      {undecided && needsALook(view, decisions).length > 0 && (
+      {undecided && view.type !== 'delete' && needsALook(view, decisions).length > 0 && (
         <span className="text-xs font-medium text-amber-800">Waiting on you:</span>
       )}
       {flags}

@@ -1,6 +1,7 @@
 import { AlertTriangle, CheckCircle2, CircleSlash, Download, RotateCcw, Trash2, Undo2 } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { type ChangeView, type Decisions, beforeAfterText, mismatchesFor, summarize } from '../model/review';
+import { changedPhrase } from '../model/textDiff';
 import { useEffect, useRef, useState } from 'react';
 import { plural } from '../model/format';
 import { BevelCard, BevelMark, CopyButton } from './parts';
@@ -39,6 +40,7 @@ export function Receipt(p: Props) {
   useEffect(() => {
     heading.current?.focus();
   }, [p.savedAt]);
+  const titleOf = (id: string) => p.views.find((v) => v.id === id)?.title ?? 'the change it goes with';
   const sourceOn = (id: string) => (p.outcomes[id] === undefined ? undefined : p.outcomes[id] === 'saved');
 
   return (
@@ -62,7 +64,9 @@ export function Receipt(p: Props) {
                 ? `Here’s what you decided. Students see the saved changes once ${courseCode} is sent to Canvas. Until then you can change any of these.`
                 : done.every((v) => p.outcomes[v.id] === 'dismissed')
                   ? `You dismissed these without deciding, so ${courseCode} stays as it was.`
-                  : `You turned these down, so ${courseCode} stays as it was.`}
+                  : done.every((v) => p.outcomes[v.id] === 'rejected')
+                    ? `You turned these down, so ${courseCode} stays as it was.`
+                    : `Nothing was changed. ${courseCode} stays as it was.`}
               {p.waiting.length > 0 && ` ${plural(p.waiting.length, 'change')} still waiting on you below.`}
             </p>
           </div>
@@ -90,8 +94,8 @@ export function Receipt(p: Props) {
                   <p key={m.hunk.hunk.id} className="mt-1 flex flex-wrap items-center gap-1.5 text-xs font-medium text-red-700">
                     <AlertTriangle className="h-3.5 w-3.5" aria-hidden />
                     {m.kind === 'stale'
-                      ? `This still says “${m.hunk.hunk.after}”, which no longer matches.`
-                      : `This still says “${m.hunk.hunk.before}”, which is now out of date.`}
+                      ? `This says “${changedPhrase(m.hunk.hunk.before, m.hunk.hunk.after, 'after')}”, but ${titleOf(m.sourceId)} isn’t changing.`
+                      : `This still says “${changedPhrase(m.hunk.hunk.before, m.hunk.hunk.after, 'before')}”, but ${titleOf(m.sourceId)} changed.`}
                     <button
                       type="button"
                       onClick={() => p.onKeepHunk(m.hunk.hunk.id, m.kind === 'missing')}
@@ -211,7 +215,7 @@ function RequestCheck({ done, waiting, outcomes }: { done: ChangeView[]; waiting
   ].filter(Boolean);
   return (
     <p className="border-b bg-emerald-50/50 px-4 py-1.5 text-xs text-emerald-900">
-      Checked against your request: you asked for {plural(asks.length, 'thing')}: {parts.join(', ')}.
+      Checked against your request. You asked for {plural(asks.length, 'thing')}: {parts.join(', ')}.
     </p>
   );
 }

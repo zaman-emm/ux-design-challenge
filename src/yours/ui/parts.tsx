@@ -44,8 +44,8 @@ export function BevelCard({
 }
 
 /**
- * The three-way decision on a change, as a proper radio group: one tab stop, arrow keys move
- * between the options.
+ * The three-way decision on a change, as a radio group: one tab stop, arrow keys move
+ * between the options, Space or Enter chooses (manual activation).
  */
 export function DecisionControl({
   value,
@@ -73,15 +73,10 @@ export function DecisionControl({
     const buttons = e.currentTarget.querySelectorAll<HTMLButtonElement>('[role="radio"]');
     const from = Array.from(buttons).indexOf(document.activeElement as HTMLButtonElement);
     const at = from >= 0 ? from : current;
-    // On a deletion, arrows only move focus, and don't wrap around onto Delete: choosing it
-    // always takes a deliberate Enter, Space or click.
-    if (danger) {
-      const next = Math.min(Math.max(at + step, 0), options.length - 1);
-      buttons[next]?.focus();
-      return;
-    }
-    const next = (at + step + options.length) % options.length;
-    onChange(options[next].id);
+    // Arrows only move focus, and don't wrap: choosing takes a deliberate Space, Enter or
+    // click. Approving can confirm a guess or mark a deletion, so it shouldn't happen in
+    // passing while someone tabs and arrows through the card.
+    const next = Math.min(Math.max(at + step, 0), options.length - 1);
     buttons[next]?.focus();
   };
   return (

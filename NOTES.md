@@ -16,7 +16,8 @@ First, **the instructional designer carrying out a professor's request**, asking
 
 Trade-offs:
 - **More words than today's card.** Rows start collapsed, so all four still fit at 1280×720.
-- **Fewer one-click approvals.** Only Lab Report 1 starts approved. I chose certainty over speed.
+- **No "approve all".** Only Lab Report 1 starts approved, and the save button names exactly what it does ("Save 3 changes and mark 1 module for deletion"). I chose certainty over speed, given how a batch count confused people in transcript 1.
+- **Keyboard and screen readers.** Each decision is a radio group with one tab stop. Arrow keys move focus, and only Space or Enter chooses, so a guess is never confirmed and a module never marked for deletion by accident. Focus moves to the receipt after saving.
 - **No HTML view.** Instead, the review says when headings, lists and links are unchanged (Tess's worry in transcript 1).
 
 ## Data I handled on purpose

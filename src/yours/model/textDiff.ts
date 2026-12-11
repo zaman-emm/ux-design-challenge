@@ -266,3 +266,22 @@ function swapMiddle(before: string, after: string): InlinePiece[] {
   if (tail) pieces.push({ type: 'same', text: tail });
   return pieces;
 }
+
+/**
+ * The words that differ, with one word of lead-in so they read on their own:
+ * "February 5" / "February 12" rather than "5" / "12".
+ */
+export function changedPhrase(before: string, after: string, side: 'before' | 'after'): string {
+  const pieces = inlineEdit(before, after);
+  const want = side === 'before' ? 'removed' : 'added';
+  const i = pieces.findIndex((p) => p.type === want);
+  if (i < 0) return side === 'before' ? before : after;
+  let lead = '';
+  for (let j = i - 1; j >= 0; j--) {
+    if (pieces[j].type === 'same') {
+      lead = pieces[j].text.trimEnd().split(/\s+/).pop() ?? '';
+      break;
+    }
+  }
+  return `${lead ? `${lead} ` : ''}${pieces[i].text.trim()}`;
+}
