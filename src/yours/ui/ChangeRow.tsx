@@ -60,7 +60,7 @@ export function ChangeRow(props: RowProps) {
   const isDelete = view.type === 'delete';
   const Icon = view.type === 'settings' ? ICONS[view.noun] : view.type === 'page' ? FileText : Trash2;
   const kindLabel =
-    view.type === 'settings' ? `${view.noun} settings` : view.type === 'page' ? 'Page text' : 'Delete a module';
+    view.type === 'settings' ? `${view.noun} settings` : view.type === 'page' ? 'Page text' : 'Module';
   const uid = useId();
 
   return (
@@ -111,7 +111,7 @@ export function ChangeRow(props: RowProps) {
             value={choice}
             onChange={onChoice}
             danger={isDelete}
-            labels={isDelete ? { approve: 'Delete', reject: 'Keep it' } : { approve: 'Approve', reject: 'Reject' }}
+            labels={isDelete ? { approve: 'Delete', reject: 'Don’t delete' } : { approve: 'Approve', reject: 'Reject' }}
             waiting={decisions.armed[view.id] ? openChecks(view, decisions).length : 0}
           />
         </div>
@@ -169,7 +169,7 @@ function RowFlags({ view, all, decisions, timezone, sourceOn }: RowProps) {
         !addedOpen ? (
           <Flag key="added" tone="slate">
             <Sparkles className="h-3 w-3" aria-hidden />
-            {added === 1 ? 'Keeping 1 sentence I added' : `Keeping ${added} sentences I added`}
+            {added === 1 ? 'Using 1 sentence I added' : `Using ${added} sentences I added`}
           </Flag>
         ) : (
           <Flag key="added" tone="amber">
@@ -504,7 +504,7 @@ function Origin({ h }: { h: HunkView }) {
   return (
     <p className="mt-1 flex items-center gap-1.5 text-xs font-medium text-amber-800">
       <Sparkles className="h-3.5 w-3.5" aria-hidden />
-      I added this. Your request didn’t mention it. Keep it, or leave the page as it was?
+      I added this. Your request didn’t mention it. Use it, or leave the page as it was?
     </p>
   );
 }

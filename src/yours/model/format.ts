@@ -100,7 +100,7 @@ export function describeSetting(field: string, from: unknown, to: unknown, timez
         (Array.isArray(x) ? x : x == null ? [] : [x])
           .map((t) => SUBMISSION_PHRASES[String(t)] ?? String(t).replace(/_/g, ' '))
           .join(' or ') || 'Not set';
-      return { field, label: 'Students', before: v(from), after: v(to) };
+      return { field, label: 'Submitting', before: v(from), after: v(to) };
     }
     case 'published': {
       const v = (x: unknown) => (x === true ? 'Visible to students' : 'Hidden from students');

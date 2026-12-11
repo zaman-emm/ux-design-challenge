@@ -145,7 +145,7 @@ function afterSaveLine(t: Tally): string {
   const bits: string[] = [];
   if (t.undecided > 0) bits.push(`${plural(t.undecided, 'change')} you haven’t decided on will wait here`);
   if (t.skipped > 0) bits.push(`${t.skipped === 1 ? 'the change' : `${t.skipped} changes`} you rejected won’t happen`);
-  if (t.kept > 0) bits.push('the module you kept stays');
+  if (t.kept > 0) bits.push('the module stays');
   if (bits.length === 0) return 'You can put any of them back afterwards.';
   const s = bits.join(', and ');
   return `${s.charAt(0).toUpperCase()}${s.slice(1)}.`;

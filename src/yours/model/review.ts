@@ -257,7 +257,7 @@ export function listJoin(items: string[]): string {
 /** Plain-text before/after for one change, to paste into an email to faculty or keep. */
 export function beforeAfterText(view: ChangeView, d: Decisions, timezone: string, made = true): string {
   const lines: string[] = [];
-  const keptBy = made ? '; kept by you' : '';
+  const keptBy = made ? '; used by you' : '';
   const sentences = (v: SettingsView | PageView, indent: string) => {
     for (const h of v.hunks) {
       const where = h.hunk.section ? ` (under “${h.hunk.section}”)` : '';

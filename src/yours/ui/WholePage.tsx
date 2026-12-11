@@ -6,8 +6,13 @@ import type { DiffLine } from '../model/textDiff';
 import { Suggestion } from './parts';
 
 /** The whole page as students will read it, with the changes marked like suggestions. */
-export function WholePage({ view, decisions }: { view: PageView; decisions: Decisions }) {
+export function WholePage({ view, decisions: given }: { view: PageView; decisions: Decisions }) {
   const [open, setOpen] = useState(false);
+  // A rejected page reads exactly as it is today.
+  const decisions =
+    given.choice[view.id] === 'reject'
+      ? { ...given, undone: Object.fromEntries(view.hunks.map((h) => [h.hunk.id, true])) }
+      : given;
   return (
     <div className="rounded-lg border">
       <button

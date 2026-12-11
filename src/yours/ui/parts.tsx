@@ -208,7 +208,7 @@ export function KeepToggle({
   return (
     <div className={cn('inline-flex rounded-md border bg-white p-0.5 text-[11px] font-medium whitespace-nowrap', undecided && 'border-amber-300 ring-2 ring-amber-100')}>
       {[
-        { on: true, label: 'Keep edit' },
+        { on: true, label: 'Use this' },
         { on: false, label: 'Leave as is' },
       ].map((o) => (
         <button

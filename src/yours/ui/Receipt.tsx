@@ -168,7 +168,7 @@ function detail(o: Outcome, v: ChangeView, p: Props): string {
       return `Deleted with its ${v.change.items.length} items when the course is sent to Canvas. Can’t be undone after that.`;
     return summarize(v, p.decisions, p.timezone);
   }
-  if (o === 'putBack') return v.type === 'delete' ? 'Kept. Nothing will be deleted.' : 'Back to how it was. Nothing changes.';
+  if (o === 'putBack') return v.type === 'delete' ? 'Nothing will be deleted.' : 'Back to how it was. Nothing changes.';
   if (o === 'dismissed') return 'Dismissed without a decision. Nothing changes.';
   return v.type === 'delete' ? 'You kept it. Nothing will be deleted.' : 'You rejected this. Nothing changes.';
 }
@@ -184,9 +184,9 @@ function download(name: string, text: string) {
 
 function label(o: Outcome, v: ChangeView): string {
   if (o === 'saved') return v.type === 'delete' ? 'Marked for deletion' : 'Saved';
-  if (o === 'putBack') return v.type === 'delete' ? 'Kept' : 'Undone';
+  if (o === 'putBack') return v.type === 'delete' ? 'Not deleted' : 'Undone';
   if (o === 'dismissed') return 'Dismissed';
-  return v.type === 'delete' ? 'Kept' : 'Rejected';
+  return v.type === 'delete' ? 'Not deleted' : 'Rejected';
 }
 
 function OutcomeIcon({ outcome, view }: { outcome: Outcome; view: ChangeView }) {
@@ -231,7 +231,7 @@ function RequestCheck({ done, waiting, outcomes }: { done: ChangeView[]; waiting
     marked > 0 ? `${marked} marked for deletion` : '',
     held > 0 ? `${held} waiting on you` : '',
     declined > 0 ? `${declined} turned down by you` : '',
-    undone > 0 ? `${undone} put back by you` : '',
+    undone > 0 ? `${undone} undone by you` : '',
     dismissed > 0 ? `${dismissed} dismissed by you` : '',
   ].filter(Boolean);
   return (
