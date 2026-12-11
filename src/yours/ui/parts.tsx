@@ -157,7 +157,15 @@ export function Note({
 /** A small rounded flag in a collapsed row. */
 export function Flag({ tone, children }: { tone: keyof typeof NOTE_TONES; children: ReactNode }) {
   return (
-    <span className={cn('inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-medium', NOTE_TONES[tone])}>
+    <span
+      className={cn(
+        'inline-flex items-center gap-1 text-xs',
+        // Settled facts are plain text; only what needs you, or can't be undone, gets a pill.
+        tone === 'slate'
+          ? 'text-neutral-600 [&_svg]:text-neutral-500'
+          : cn('rounded-full border px-2 py-0.5 font-medium', NOTE_TONES[tone]),
+      )}
+    >
       {children}
     </span>
   );

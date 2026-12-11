@@ -67,7 +67,7 @@ export function ProposalCard(p: Props) {
                 ? t.undecided > 0
                   ? `${plural(t.undecided, 'change')} still to decide. Take your time.`
                   : 'Everything here has an answer. Save when you’re ready.'
-                : `${plural(p.views.length, 'change')} to ${courseCode}. ${readyLine(p.views, p.decisions)} Times are ${timezoneName(p.timezone)}.`}
+                : `${plural(p.views.length, 'change')} to ${courseCode}. ${readyLine(p.views)} Times are ${timezoneName(p.timezone)}.`}
             </p>
           </div>
         </div>
@@ -173,8 +173,8 @@ export function ProposalCard(p: Props) {
 }
 
 /** Bevel's own read of the batch: what it's sure of, and what it needs from you. */
-function readyLine(views: ChangeView[], d: Decisions): string {
-  const needs = views.filter((v) => needsALook(v, d).length > 0).length;
+function readyLine(views: ChangeView[]): string {
+  const needs = views.filter((v) => needsALook(v).length > 0).length;
   const ready = views.length - needs;
   if (needs === 0) return 'Nothing here needs a second look from you.';
   if (ready === 0) return `All ${views.length} need a look from you.`;

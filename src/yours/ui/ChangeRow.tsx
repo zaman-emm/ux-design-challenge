@@ -538,7 +538,7 @@ function Origin({ h }: { h: HunkView }) {
     return (
       <p className="mt-1 flex items-center gap-1.5 text-xs text-neutral-600">
         <Link2 className="h-3.5 w-3.5" aria-hidden />
-        Follows from your request: {p.reason.charAt(0).toLowerCase() + p.reason.slice(1)}.
+        Follows from your request. {p.reason}.
       </p>
     );
   return (
