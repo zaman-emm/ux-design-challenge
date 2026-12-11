@@ -1,4 +1,3 @@
-import { Undo2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { turn } from '@/data/turn';
 import { AgentFrame } from '@/frame/AgentFrame';
@@ -16,7 +15,6 @@ export function YourReview() {
   const [open, setOpen] = useState<Set<string>>(() => new Set());
   const [outcomes, setOutcomes] = useState<Record<string, Outcome>>({});
   const [savedAt, setSavedAt] = useState<Date | null>(null);
-  const [dismissed, setDismissed] = useState(false);
   const tz = turn.course.timezone;
 
   const pending = views.filter((v) => !outcomes[v.id]);
@@ -62,12 +60,31 @@ export function YourReview() {
     setOpen(new Set());
   };
 
+  // Dismissing is a decision too: the dismissed changes go in the record, and can be
+  // brought back from it.
+  const dismiss = () => {
+    setOutcomes((o) => {
+      const next = { ...o };
+      for (const v of pending) next[v.id] = 'dismissed';
+      return next;
+    });
+    setSavedAt(new Date());
+    setOpen(new Set());
+  };
+  const bringBack = (id: string) => {
+    setOutcomes((o) => {
+      const next = { ...o };
+      delete next[id];
+      return next;
+    });
+    setDecisions((d) => ({ ...d, choice: { ...d.choice, [id]: undefined } }));
+  };
+
   const reset = () => {
     setDecisions(initialDecisions(views));
     setOpen(new Set());
     setOutcomes({});
     setSavedAt(null);
-    setDismissed(false);
   };
 
   return (
@@ -76,7 +93,7 @@ export function YourReview() {
         {savedAt && Object.keys(outcomes).length > 0 && (
           <Receipt
             course={turn.course.title}
-            waiting={dismissed ? [] : pending}
+            waiting={pending}
             timezone={tz}
             views={views}
             outcomes={outcomes}
@@ -84,11 +101,12 @@ export function YourReview() {
             savedAt={savedAt}
             onPutBack={(id) => setOutcomes((o) => ({ ...o, [id]: 'putBack' }))}
             onSaveAgain={(id) => setOutcomes((o) => ({ ...o, [id]: 'saved' }))}
+            onBringBack={bringBack}
             onUndoHunk={(hunkId) => keepHunk(hunkId, false)}
             onStartOver={reset}
           />
         )}
-        {pending.length > 0 && !dismissed && (
+        {pending.length > 0 && (
           <ProposalCard
             title={turn.workflowTitle}
             course={turn.course.title}
@@ -103,19 +121,8 @@ export function YourReview() {
             onKeepHunk={keepHunk}
             onPick={pick}
             onSave={save}
-            onDismiss={() => setDismissed(true)}
+            onDismiss={dismiss}
           />
-        )}
-        {dismissed && (
-          <div className="flex items-center justify-between rounded-xl border bg-card px-4 py-2.5 text-sm">
-            <span className="text-muted-foreground">
-              You dismissed {pending.length === views.length ? 'these changes' : 'the rest'}. Nothing was saved from them.
-            </span>
-            <button type="button" onClick={() => setDismissed(false)} className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground">
-              <Undo2 className="h-3.5 w-3.5" aria-hidden />
-              Bring them back
-            </button>
-          </div>
         )}
       </div>
     </AgentFrame>

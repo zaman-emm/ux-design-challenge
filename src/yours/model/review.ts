@@ -231,8 +231,8 @@ export function beforeAfterText(view: ChangeView, d: Decisions, timezone: string
         h.provenance.kind === 'asked'
           ? 'from your request'
           : h.provenance.kind === 'follows'
-            ? `${h.provenance.reason.replace(/^I /, 'Bevel ')}, not in the request`
-            : 'added by Bevel, not in the request';
+            ? `${h.provenance.reason.replace(/^I /, 'Bevel ')}, not in the request; kept by you`
+            : 'added by Bevel, not in the request; kept by you';
       lines.push(
         `${indent}Before${where}: ${h.hunk.before || '(nothing)'}`,
         `${indent}After:  ${h.hunk.after || '(removed)'}  [${origin}]`,
@@ -282,7 +282,7 @@ export function saveLabel(t: Tally): string {
   }
   const parts: string[] = [];
   if (edits > 0) parts.push(`Save ${plural(edits, 'change')}`);
-  if (deletes > 0) parts.push(edits > 0 ? `delete ${plural(deletes, 'module')}` : `Mark ${plural(deletes, 'module')} for deletion`);
+  if (deletes > 0) parts.push(`${edits > 0 ? 'mark' : 'Mark'} ${plural(deletes, 'module')} for deletion`);
   return parts.join(' and ');
 }
 

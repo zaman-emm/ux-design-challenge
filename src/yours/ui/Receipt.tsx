@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { plural } from '../model/format';
 import { BevelCard, BevelMark, CopyButton } from './parts';
 
-export type Outcome = 'saved' | 'rejected' | 'putBack';
+export type Outcome = 'saved' | 'rejected' | 'putBack' | 'dismissed';
 
 interface Props {
   course: string;
@@ -18,6 +18,7 @@ interface Props {
   savedAt: Date;
   onPutBack: (id: string) => void;
   onSaveAgain: (id: string) => void;
+  onBringBack: (id: string) => void;
   onUndoHunk: (hunkId: string) => void;
   onStartOver: () => void;
 }
@@ -42,10 +43,10 @@ export function Receipt(p: Props) {
 
   return (
     <BevelCard tone="done">
-      <header className="flex flex-wrap items-center justify-between gap-2 border-b py-3 pr-4 pl-6">
-        <div className="flex items-center gap-2.5">
-          <BevelMark className="h-5 w-5 text-emerald-700" />
-          <div>
+      <header className="flex items-start gap-2.5 border-b py-3 pr-4 pl-6">
+          <BevelMark className="mt-0.5 h-5 w-5 flex-shrink-0 text-emerald-700" />
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
             <h3 ref={heading} tabIndex={-1} className="text-sm font-semibold focus:outline-none">
               {anySaved ? `Saved in Bevel at ${time}` : `No changes made · ${time}`}
               {anySaved && (
@@ -54,25 +55,15 @@ export function Receipt(p: Props) {
                 </span>
               )}
             </h3>
+            <RecordActions record={record} name={`${courseCode} changes ${p.savedAt.toISOString().slice(0, 10)}.txt`} />
+            </div>
             <p className="text-xs text-neutral-600" aria-live="polite">
               {anySaved
-                ? `Here’s what you decided. Students see the saved changes once ${courseCode} is sent to Canvas. Until then you can put any of them back.`
+                ? `Here’s what you decided. Students see the saved changes once ${courseCode} is sent to Canvas. Until then you can change any of these.`
                 : `You turned these down, so ${courseCode} stays as it was.`}
               {p.waiting.length > 0 && ` ${plural(p.waiting.length, 'change')} still waiting on you below.`}
             </p>
           </div>
-        </div>
-        <div className="flex items-center gap-3">
-          <CopyButton text={record} label="Copy record" />
-          <button
-            type="button"
-            onClick={() => download(`${courseCode} changes ${p.savedAt.toISOString().slice(0, 10)}.txt`, record)}
-            className="inline-flex items-center gap-1 text-xs text-neutral-600 hover:text-foreground"
-          >
-            <Download className="h-3.5 w-3.5" aria-hidden />
-            Download record
-          </button>
-        </div>
       </header>
       <RequestCheck done={done} waiting={p.waiting} outcomes={p.outcomes} />
       <ul>
@@ -89,6 +80,7 @@ export function Receipt(p: Props) {
                 </p>
                 <p className="text-xs text-neutral-600">{detail(o, v, p)}</p>
                 <RecordDetail
+                  what={v.type === 'delete' ? 'what’s deleted' : 'before and after'}
                   text={beforeAfterText(v, p.decisions, p.timezone)}
                   label={o === 'saved' ? undefined : 'Bevel suggested, not made'}
                 />
@@ -106,6 +98,16 @@ export function Receipt(p: Props) {
                 <button type="button" onClick={() => p.onPutBack(v.id)} className="inline-flex items-center gap-1 text-xs text-neutral-600 hover:text-foreground">
                   <Undo2 className="h-3.5 w-3.5" aria-hidden />
                   {v.type === 'delete' ? 'Keep the module after all' : 'Put back'}
+                </button>
+              )}
+              {(o === 'rejected' || o === 'dismissed') && (
+                <button
+                  type="button"
+                  onClick={() => (o === 'dismissed' ? p.onBringBack(v.id) : p.onSaveAgain(v.id))}
+                  className="inline-flex items-center gap-1 text-xs text-primary-700 hover:text-primary-900"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" aria-hidden />
+                  {o === 'dismissed' ? 'Bring it back to review' : v.type === 'delete' ? 'Delete it after all' : 'Make this change after all'}
                 </button>
               )}
               {o === 'putBack' && (
@@ -130,10 +132,11 @@ export function Receipt(p: Props) {
 function detail(o: Outcome, v: ChangeView, p: Props): string {
   if (o === 'saved') {
     if (v.type === 'delete')
-      return `Marked for deletion with the ${v.change.items.length} items in it. It’s removed when the course is sent to Canvas, and can’t be undone after that.`;
+      return `Deleted with its ${v.change.items.length} items when the course is sent to Canvas. Can’t be undone after that.`;
     return summarize(v, p.decisions, p.timezone);
   }
   if (o === 'putBack') return v.type === 'delete' ? 'Kept. Nothing will be deleted.' : 'Back to how it was. Nothing changes.';
+  if (o === 'dismissed') return 'Dismissed without a decision. Nothing changes.';
   return v.type === 'delete' ? 'You kept it. Nothing will be deleted.' : 'You rejected this. Nothing changes.';
 }
 
@@ -149,6 +152,7 @@ function download(name: string, text: string) {
 function label(o: Outcome, v: ChangeView): string {
   if (o === 'saved') return v.type === 'delete' ? 'Marked for deletion' : 'Saved';
   if (o === 'putBack') return v.type === 'delete' ? 'Kept' : 'Put back';
+  if (o === 'dismissed') return 'Dismissed';
   return v.type === 'delete' ? 'Kept' : 'Rejected';
 }
 
@@ -156,17 +160,18 @@ function OutcomeIcon({ outcome, view }: { outcome: Outcome; view: ChangeView }) 
   const cls = 'mt-0.5 h-4 w-4 flex-shrink-0';
   if (outcome === 'saved' && view.type === 'delete') return <Trash2 className={cn(cls, 'text-red-500')} aria-hidden />;
   if (outcome === 'saved') return <CheckCircle2 className={cn(cls, 'text-emerald-600')} aria-hidden />;
+  if (outcome === 'dismissed') return <CircleSlash className={cn(cls, 'text-neutral-400')} aria-hidden />;
   if (outcome === 'putBack') return <Undo2 className={cn(cls, 'text-neutral-500')} aria-hidden />;
   return <CircleSlash className={cn(cls, 'text-neutral-500')} aria-hidden />;
 }
 
 /** The before and after for one line of the receipt, on request. */
-function RecordDetail({ text, label }: { text: string; label?: string }) {
+function RecordDetail({ text, label, what }: { text: string; label?: string; what: string }) {
   const [open, setOpen] = useState(false);
   return (
     <>
       <button type="button" aria-expanded={open} onClick={() => setOpen((v) => !v)} className="mt-0.5 text-xs text-primary-700 hover:text-primary-900">
-        {open ? 'Hide before and after' : 'Show before and after'}
+        {open ? `Hide ${what}` : `Show ${what}`}
       </button>
       {open && (
         <pre className="mt-1.5 rounded-md bg-muted/60 px-3 py-2 font-sans text-xs leading-relaxed whitespace-pre-wrap text-neutral-700">
@@ -185,16 +190,34 @@ function RequestCheck({ done, waiting, outcomes }: { done: ChangeView[]; waiting
   const made = done.filter((v) => v.clause && outcomes[v.id] === 'saved').length;
   const declined = done.filter((v) => v.clause && outcomes[v.id] === 'rejected').length;
   const undone = done.filter((v) => v.clause && outcomes[v.id] === 'putBack').length;
+  const dismissed = done.filter((v) => v.clause && outcomes[v.id] === 'dismissed').length;
   const held = waiting.filter((v) => v.clause).length;
   const parts = [
     made > 0 ? `${made} done` : '',
     held > 0 ? `${held} waiting on you` : '',
     declined > 0 ? `${declined} turned down by you` : '',
     undone > 0 ? `${undone} put back by you` : '',
+    dismissed > 0 ? `${dismissed} dismissed by you` : '',
   ].filter(Boolean);
   return (
     <p className="border-b bg-emerald-50/50 px-4 py-1.5 text-xs text-emerald-900">
-      Checked against your request: you asked for {asks.length} things. {parts.join(', ')}.
+      Checked against your request: you asked for {plural(asks.length, 'thing')}: {parts.join(', ')}.
     </p>
+  );
+}
+
+function RecordActions({ record, name }: { record: string; name: string }) {
+  return (
+    <div className="flex flex-shrink-0 items-center gap-3">
+      <CopyButton text={record} label="Copy record" />
+      <button
+        type="button"
+        onClick={() => download(name, record)}
+        className="inline-flex items-center gap-1 text-xs text-neutral-600 hover:text-foreground"
+      >
+        <Download className="h-3.5 w-3.5" aria-hidden />
+        Download record
+      </button>
+    </div>
   );
 }

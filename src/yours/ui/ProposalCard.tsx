@@ -1,7 +1,7 @@
 import { Trash2 } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { plural, timezoneName } from '../model/format';
-import { type ChangeView, type Choice, type Decisions, type Tally, saveLabel, tally } from '../model/review';
+import { type ChangeView, type Choice, type Decisions, type Tally, outOfStep, saveLabel, tally } from '../model/review';
 import { ChangeRow } from './ChangeRow';
 import { BevelCard, BevelMark } from './parts';
 
@@ -26,6 +26,9 @@ interface Props {
 export function ProposalCard(p: Props) {
   const t = tally(p.views, p.decisions);
   const courseCode = p.course.split(':')[0];
+  const stale = p.views
+    .filter((v) => p.decisions.choice[v.id] === 'approve')
+    .flatMap((v) => outOfStep(v, p.decisions, (id) => p.decisions.choice[id] === 'reject'));
   const canFinish = t.edits + t.deletes + t.skipped + t.kept > 0;
   return (
     <BevelCard>
@@ -68,6 +71,19 @@ export function ProposalCard(p: Props) {
             students until you send {courseCode} to Canvas, which is a separate step.
           </p>
           <p>{afterSaveLine(t)}</p>
+          {stale.length > 0 && (
+            <p className="font-medium text-red-700">
+              {stale.length === 1 ? '1 sentence you’re saving' : `${stale.length} sentences you’re saving`} won’t match a
+              change you rejected.{' '}
+              <button
+                type="button"
+                onClick={() => stale.forEach((h) => p.onKeepHunk(h.hunk.id, false))}
+                className="underline underline-offset-2 hover:text-red-900"
+              >
+                Leave {stale.length === 1 ? 'it' : 'them'} as is
+              </button>
+            </p>
+          )}
         </div>
         <div className="ml-auto flex items-center gap-2">
           <button
