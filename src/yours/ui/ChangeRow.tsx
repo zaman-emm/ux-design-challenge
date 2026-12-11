@@ -29,6 +29,7 @@ import {
   keptHunks,
   needsALook,
   mismatchesFor,
+  openChecks,
   type Mismatch,
   summarize,
 } from '../model/review';
@@ -116,6 +117,14 @@ export function ChangeRow(props: RowProps) {
 
       {open && (
         <div id={`${uid}-detail`} className="pr-4 pb-4 pl-[3.75rem]">
+          {decisions.armed[view.id] && openChecks(view, decisions).length > 0 && (
+            <Note tone="amber" Icon={ListChecks} label="Before I approve this, check below:" className="mb-3">
+              {openChecks(view, decisions)
+                .map((r) => r.charAt(0).toUpperCase() + r.slice(1))
+                .join('. ')}
+              . It’s approved as soon as you answer.
+            </Note>
+          )}
           {view.clause && <Asked clause={view.clause} />}
           {view.type === 'settings' && <SettingsDetail {...props} view={view} />}
           {view.type === 'page' && <PageDetail {...props} view={view} />}
@@ -153,10 +162,10 @@ function RowFlags({ view, all, decisions, timezone, sourceOn }: RowProps) {
     const kept = keptHunks(view, decisions);
     const added = kept.filter((h) => h.provenance.kind === 'unasked').length;
     const follows = kept.filter((h) => h.provenance.kind === 'follows').length;
-    const approved = decisions.choice[view.id] === 'approve';
+    const addedOpen = view.hunks.some((h) => h.provenance.kind === 'unasked' && !decisions.reviewed[h.hunk.id]);
     if (added > 0)
       flags.push(
-        approved ? (
+        !addedOpen ? (
           <Flag key="added" tone="slate">
             <Sparkles className="h-3 w-3" aria-hidden />
             {added === 1 ? 'Keeping 1 sentence I added' : `Keeping ${added} sentences I added`}
@@ -367,6 +376,7 @@ function Sentences({
             h={h}
             kept={!decisions.undone[h.hunk.id]}
             mismatch={off.get(h.hunk.id)}
+            reviewed={!!decisions.reviewed[h.hunk.id]}
             followsTitle={followsTitle(h, all)}
             onKeep={(k) => onKeep(h.hunk.id, k)}
           />
@@ -382,7 +392,9 @@ function SentenceRow({
   mismatch,
   followsTitle,
   onKeep,
+  reviewed,
 }: {
+  reviewed: boolean;
   h: HunkView;
   kept: boolean;
   mismatch?: Mismatch;
@@ -426,7 +438,7 @@ function SentenceRow({
             </p>
           )}
         </div>
-        <KeepToggle kept={kept} onChange={onKeep} />
+        <KeepToggle kept={kept} onChange={onKeep} undecided={h.provenance.kind === 'unasked' && !reviewed} />
       </div>
     </li>
   );
@@ -451,7 +463,7 @@ function Origin({ h }: { h: HunkView }) {
   return (
     <p className="mt-1 flex items-center gap-1.5 text-xs font-medium text-amber-800">
       <Sparkles className="h-3.5 w-3.5" aria-hidden />
-      I added this. Your request didn’t mention it, so keep it only if it’s right.
+      I added this. Your request didn’t mention it. Keep it, or leave the page as it was?
     </p>
   );
 }

@@ -37,9 +37,10 @@ export function Receipt(p: Props) {
   ].join('\n');
   const anySaved = done.some((v) => p.outcomes[v.id] === 'saved');
   const heading = useRef<HTMLHeadingElement>(null);
+  const nothingWaiting = p.waiting.length === 0;
   useEffect(() => {
-    heading.current?.focus();
-  }, [p.savedAt]);
+    if (nothingWaiting) heading.current?.focus();
+  }, [p.savedAt, nothingWaiting]);
   const titleOf = (id: string) => p.views.find((v) => v.id === id)?.title ?? 'the change it goes with';
   const sourceOn = (id: string) => (p.outcomes[id] === undefined ? undefined : p.outcomes[id] === 'saved');
 
@@ -67,7 +68,7 @@ export function Receipt(p: Props) {
                   : done.every((v) => p.outcomes[v.id] === 'rejected')
                     ? `You turned these down, so ${courseCode} stays as it was.`
                     : `Nothing was changed. ${courseCode} stays as it was.`}
-              {p.waiting.length > 0 && ` ${plural(p.waiting.length, 'change')} still waiting on you below.`}
+              {p.waiting.length > 0 && ` ${plural(p.waiting.length, 'change')} still waiting on you above.`}
             </p>
           </div>
       </header>

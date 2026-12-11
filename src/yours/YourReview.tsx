@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { turn } from '@/data/turn';
 import { AgentFrame } from '@/frame/AgentFrame';
-import { type Choice, type Decisions, buildViews, initialDecisions } from './model/review';
+import { type Choice, type Decisions, buildViews, initialDecisions, openChecks, settle } from './model/review';
 import { ProposalCard } from './ui/ProposalCard';
 import { type Outcome, Receipt } from './ui/Receipt';
 
@@ -26,25 +26,23 @@ export function YourReview() {
     return c === undefined ? undefined : c === 'approve';
   };
 
-  // Approving a change with an open guess is an explicit yes to that guess: record it as
-  // confirmed, so the flag resolves and the record says the person chose it.
-  const setChoice = (id: string, c: Choice) =>
-    setDecisions((d) => {
-      const view = views.find((v) => v.id === id);
-      let picks = d.picks;
-      if (c === 'approve' && view?.type === 'settings' && view.interpretation) {
-        const field = view.interpretation.field;
-        if (!(field in (d.picks[id] ?? {}))) {
-          const agentValue = view.change.fieldChanges.find((f) => f.field === field)?.to;
-          picks = { ...d.picks, [id]: { ...d.picks[id], [field]: agentValue } };
-        }
-      }
-      return { ...d, picks, choice: { ...d.choice, [id]: c } };
-    });
+  // Approving can't skip the checks: if the agent guessed or added something, pressing
+  // Approve opens the change and waits for those answers, then approves on its own.
+  const setChoice = (id: string, c: Choice) => {
+    const view = views.find((v) => v.id === id);
+    if (c === 'approve' && view && openChecks(view, decisions).length > 0) {
+      setDecisions((d) => ({ ...d, armed: { ...d.armed, [id]: true } }));
+      setOpen((s) => new Set(s).add(id));
+      return;
+    }
+    setDecisions((d) => ({ ...d, choice: { ...d.choice, [id]: c }, armed: { ...d.armed, [id]: false } }));
+  };
   const keepHunk = (hunkId: string, kept: boolean) =>
-    setDecisions((d) => ({ ...d, undone: { ...d.undone, [hunkId]: !kept } }));
+    setDecisions((d) =>
+      settle(views, { ...d, undone: { ...d.undone, [hunkId]: !kept }, reviewed: { ...d.reviewed, [hunkId]: true } }),
+    );
   const pick = (id: string, field: string, value: unknown) =>
-    setDecisions((d) => ({ ...d, picks: { ...d.picks, [id]: { ...d.picks[id], [field]: value } } }));
+    setDecisions((d) => settle(views, { ...d, picks: { ...d.picks, [id]: { ...d.picks[id], [field]: value } } }));
   const toggleOpen = (id: string) =>
     setOpen((s) => {
       const next = new Set(s);
@@ -98,22 +96,6 @@ export function YourReview() {
   return (
     <AgentFrame turn={turn}>
       <div className="flex flex-col gap-3">
-        {savedAt && Object.keys(outcomes).length > 0 && (
-          <Receipt
-            course={turn.course.title}
-            waiting={pending}
-            timezone={tz}
-            views={views}
-            outcomes={outcomes}
-            decisions={decisions}
-            savedAt={savedAt}
-            onPutBack={(id) => setOutcomes((o) => ({ ...o, [id]: 'putBack' }))}
-            onSaveAgain={(id) => setOutcomes((o) => ({ ...o, [id]: 'saved' }))}
-            onBringBack={bringBack}
-            onKeepHunk={keepHunk}
-            onStartOver={reset}
-          />
-        )}
         {pending.length > 0 && (
           <ProposalCard
             title={turn.workflowTitle}
@@ -131,6 +113,22 @@ export function YourReview() {
             onSave={save}
             onDismiss={dismiss}
             sourceOn={sourceOn}
+          />
+        )}
+        {savedAt && Object.keys(outcomes).length > 0 && (
+          <Receipt
+            course={turn.course.title}
+            waiting={pending}
+            timezone={tz}
+            views={views}
+            outcomes={outcomes}
+            decisions={decisions}
+            savedAt={savedAt}
+            onPutBack={(id) => setOutcomes((o) => ({ ...o, [id]: 'putBack' }))}
+            onSaveAgain={(id) => setOutcomes((o) => ({ ...o, [id]: 'saved' }))}
+            onBringBack={bringBack}
+            onKeepHunk={keepHunk}
+            onStartOver={reset}
           />
         )}
       </div>

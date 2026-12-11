@@ -109,12 +109,16 @@ export interface Decisions {
   undone: Record<string, boolean>;
   /** Change id → field → value the person picked instead of the agent's. */
   picks: Record<string, Record<string, unknown>>;
+  /** Hunk ids the person has explicitly kept or left as is. */
+  reviewed: Record<string, boolean>;
+  /** Changes the person tried to approve while checks were open: approved once they're done. */
+  armed: Record<string, boolean>;
 }
 
 export function initialDecisions(views: ChangeView[]): Decisions {
   const choice: Record<string, Choice> = {};
   for (const v of views) choice[v.id] = needsALook(v).length === 0 ? 'approve' : undefined;
-  return { choice, undone: {}, picks: {} };
+  return { choice, undone: {}, picks: {}, reviewed: {}, armed: {} };
 }
 
 /**
@@ -126,9 +130,32 @@ export function needsALook(v: ChangeView, d?: Decisions): string[] {
   if (v.type === 'delete') reasons.push('it deletes content');
   if (v.type === 'settings' && v.interpretation && !(d && v.interpretation.field in (d.picks[v.id] ?? {})))
     reasons.push('I had to guess a date');
-  if (v.type !== 'delete' && v.hunks.some((h) => h.provenance.kind === 'unasked' && !d?.undone[h.hunk.id]))
+  if (v.type !== 'delete' && v.hunks.some((h) => h.provenance.kind === 'unasked' && !d?.reviewed[h.hunk.id]))
     reasons.push('I added a sentence you didn’t ask for');
   return reasons;
+}
+
+/**
+ * The checks that must be answered before a change can be approved: a guess to confirm and
+ * sentences the agent added on its own. (A deletion needs no check, just the choice.)
+ */
+export function openChecks(v: ChangeView, d: Decisions): string[] {
+  return v.type === 'delete' ? [] : needsALook(v, d);
+}
+
+/** Approve any change that was waiting only on its checks. */
+export function settle(views: ChangeView[], d: Decisions): Decisions {
+  let next = d;
+  for (const v of views) {
+    if (next.armed[v.id] && openChecks(v, next).length === 0) {
+      next = {
+        ...next,
+        choice: { ...next.choice, [v.id]: 'approve' },
+        armed: { ...next.armed, [v.id]: false },
+      };
+    }
+  }
+  return next;
 }
 
 export function keptHunks(view: SettingsView | PageView, d: Decisions): HunkView[] {
@@ -270,7 +297,7 @@ export function beforeAfterText(view: ChangeView, d: Decisions, timezone: string
 }
 
 function describeSettingsAsProposed(view: SettingsView, timezone: string): SettingLine[] {
-  return effectiveSettings(view, { choice: {}, undone: {}, picks: {} }, timezone);
+  return effectiveSettings(view, { choice: {}, undone: {}, picks: {}, reviewed: {}, armed: {} }, timezone);
 }
 
 export function saveLabel(t: Tally): string {

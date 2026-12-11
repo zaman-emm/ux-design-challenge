@@ -100,7 +100,7 @@ export function DecisionControl({
               'inline-flex h-7 items-center gap-1 rounded-md px-2.5 text-xs font-medium whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary-500',
               !on && 'text-neutral-600 hover:text-foreground',
               on && o.id === 'approve' && (danger ? 'bg-red-600 text-white shadow-sm' : 'bg-primary-700 text-white shadow-sm'),
-              on && o.id === undefined && 'bg-white text-amber-800 shadow-sm ring-1 ring-amber-300',
+              on && o.id === undefined && 'bg-white text-neutral-800 shadow-sm',
               on && o.id === 'reject' && 'bg-neutral-700 text-white shadow-sm',
             )}
           >
@@ -185,9 +185,20 @@ function Piece({ piece }: { piece: InlinePiece }) {
 }
 
 /** Keep / undo for one sentence inside a change. */
-export function KeepToggle({ kept, onChange, disabled }: { kept: boolean; onChange: (kept: boolean) => void; disabled?: boolean }) {
+export function KeepToggle({
+  kept,
+  onChange,
+  disabled,
+  undecided,
+}: {
+  kept: boolean;
+  onChange: (kept: boolean) => void;
+  disabled?: boolean;
+  /** Neither option chosen yet: the person has to answer. */
+  undecided?: boolean;
+}) {
   return (
-    <div className="inline-flex rounded-md border bg-white p-0.5 text-[11px] font-medium">
+    <div className={cn('inline-flex rounded-md border bg-white p-0.5 text-[11px] font-medium', undecided && 'border-amber-300 ring-2 ring-amber-100')}>
       {[
         { on: true, label: 'Keep edit' },
         { on: false, label: 'Leave as is' },
@@ -196,11 +207,11 @@ export function KeepToggle({ kept, onChange, disabled }: { kept: boolean; onChan
           key={o.label}
           type="button"
           disabled={disabled}
-          aria-pressed={kept === o.on}
+          aria-pressed={!undecided && kept === o.on}
           onClick={() => onChange(o.on)}
           className={cn(
             'rounded px-2 py-0.5 transition-colors disabled:opacity-50',
-            kept === o.on ? 'bg-neutral-900 text-white' : 'text-muted-foreground hover:text-foreground',
+            !undecided && kept === o.on ? 'bg-neutral-900 text-white' : 'text-neutral-600 hover:text-foreground',
           )}
         >
           {o.label}

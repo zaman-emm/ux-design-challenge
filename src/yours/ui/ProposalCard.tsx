@@ -1,4 +1,5 @@
 import { Trash2 } from 'lucide-react';
+import { useEffect, useRef } from 'react';
 import { cn } from '@/lib/cn';
 import { plural, timezoneName } from '../model/format';
 import { type ChangeView, type Choice, type Decisions, type Tally, mismatchesFor, saveLabel, tally } from '../model/review';
@@ -26,6 +27,11 @@ interface Props {
 }
 
 export function ProposalCard(p: Props) {
+  const heading = useRef<HTMLHeadingElement>(null);
+  // After a save, what's left to decide comes first, so put focus there.
+  useEffect(() => {
+    if (p.leftover) heading.current?.focus();
+  }, [p.leftover]);
   const t = tally(p.views, p.decisions);
   const courseCode = p.course.split(':')[0];
   const off = p.views
@@ -38,7 +44,9 @@ export function ProposalCard(p: Props) {
         <div className="flex items-center gap-3">
           <BevelMark className="h-5 w-5 text-primary-700" />
           <div>
-            <h3 className="text-sm font-semibold">{p.leftover ? 'Still waiting on you' : p.title}</h3>
+            <h3 ref={heading} tabIndex={-1} className="text-sm font-semibold focus:outline-none">
+              {p.leftover ? 'Still waiting on you' : p.title}
+            </h3>
             <p className="text-xs text-muted-foreground">
               {p.leftover
                 ? `${plural(p.views.length, 'change')} still to decide. Take your time.`
@@ -100,9 +108,9 @@ export function ProposalCard(p: Props) {
           >
             {p.leftover ? 'Dismiss these' : 'Dismiss all'}
           </button>
+          {canFinish ? (
           <button
             type="button"
-            disabled={!canFinish}
             onClick={p.onSave}
             className={cn(
               'inline-flex h-8 items-center gap-1.5 rounded-md px-3.5 text-xs font-semibold shadow-sm transition-colors disabled:cursor-not-allowed disabled:border disabled:border-dashed disabled:border-neutral-300 disabled:bg-transparent disabled:text-neutral-600 disabled:shadow-none',
@@ -116,6 +124,9 @@ export function ProposalCard(p: Props) {
             {t.deletes > 0 && <Trash2 className="h-3.5 w-3.5" aria-hidden />}
             {saveLabel(t)}
           </button>
+          ) : (
+            <span className="text-xs font-medium text-neutral-600">Choose for each change to save</span>
+          )}
         </div>
       </footer>
     </BevelCard>
