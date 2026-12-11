@@ -30,6 +30,7 @@ import {
   keptHunks,
   needsALook,
   mismatchesFor,
+  notMoving,
   openChecks,
   type Mismatch,
   settingLeft,
@@ -301,6 +302,7 @@ function SettingsDetail({ view, all, decisions, timezone, onKeepHunk, onPick, so
           decisions={decisions}
           onKeep={onKeepHunk}
           sourceOn={sourceOn}
+          timezone={timezone}
         />
       ) : (
         <p className="text-xs text-muted-foreground">
@@ -406,7 +408,9 @@ function Sentences({
   decisions,
   onKeep,
   sourceOn,
+  timezone,
 }: {
+  timezone: string;
   sourceOn: RowProps['sourceOn'];
   heading?: string;
   view: SettingsView | PageView;
@@ -431,6 +435,7 @@ function Sentences({
             mismatch={off.get(h.hunk.id)}
             reviewed={!!decisions.reviewed[h.hunk.id]}
             followsTitle={followsTitle(h, all)}
+            staleWhy={off.get(h.hunk.id) ? cap(notMoving(all, decisions, off.get(h.hunk.id)!.sourceId, timezone)) : undefined}
             onKeep={(k) => onKeep(h.hunk.id, k)}
           />
         ))}
@@ -447,7 +452,9 @@ function SentenceRow({
   onKeep,
   reviewed,
   rejected,
+  staleWhy,
 }: {
+  staleWhy?: string;
   /** The whole change is turned down: every sentence stays, nothing to choose here. */
   rejected: boolean;
   reviewed: boolean;
@@ -483,7 +490,7 @@ function SentenceRow({
             <p className="mt-1 flex flex-wrap items-center gap-1.5 text-xs font-medium text-red-700">
               <AlertTriangle className="h-3.5 w-3.5" aria-hidden />
               {mismatch.kind === 'stale'
-                ? `${followsTitle ?? 'The change this goes with'} isn’t changing, so this would be wrong.`
+                ? `${staleWhy ?? 'The change this goes with isn’t happening'}, so this would be wrong.`
                 : `${followsTitle ?? 'The change this goes with'} is changing, so this would be out of date.`}
               {!rejected && (
                 <button
@@ -532,10 +539,10 @@ function followsTitle(h: HunkView, all: ChangeView[]): string | undefined {
   return p.kind === 'follows' ? all.find((v) => v.id === p.changeId)?.title : undefined;
 }
 
-function PageDetail({ view, all, decisions, onKeepHunk, sourceOn }: RowProps & { view: PageView }) {
+function PageDetail({ view, all, decisions, onKeepHunk, sourceOn, timezone }: RowProps & { view: PageView }) {
   return (
     <div className="space-y-2">
-      <Sentences view={view} all={all} decisions={decisions} onKeep={onKeepHunk} sourceOn={sourceOn} />
+      <Sentences view={view} all={all} decisions={decisions} onKeep={onKeepHunk} sourceOn={sourceOn} timezone={timezone} />
       {view.body.sameStructure && (
         <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
           <ListChecks className="h-3.5 w-3.5" aria-hidden />
@@ -590,3 +597,5 @@ function DeleteDetail({ view }: RowProps & { view: DeleteView }) {
     </div>
   );
 }
+
+const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);

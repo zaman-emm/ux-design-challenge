@@ -1,6 +1,6 @@
 import { AlertTriangle, CheckCircle2, CircleSlash, Download, Pencil, RotateCcw, Trash2, Undo2 } from 'lucide-react';
 import { cn } from '@/lib/cn';
-import { type ChangeView, type Decisions, beforeAfterText, effectiveSettings, leftSettings, mismatchesFor, settingLeft, summarize } from '../model/review';
+import { type ChangeView, type Decisions, beforeAfterText, effectiveSettings, leftSettings, mismatchesFor, notMoving, settingLeft, summarize } from '../model/review';
 import { changedPhrase } from '../model/textDiff';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { plural } from '../model/format';
@@ -130,14 +130,14 @@ export function Receipt(props: Props) {
                   <p key={m.hunk.hunk.id} className="mt-1 flex flex-wrap items-center gap-1.5 text-xs font-medium text-red-700">
                     <AlertTriangle className="h-3.5 w-3.5" aria-hidden />
                     {m.kind === 'stale'
-                      ? `This says “${changedPhrase(m.hunk.hunk.before, m.hunk.hunk.after, 'after')}”, but ${titleOf(m.sourceId)} isn’t changing.`
+                      ? `This says “${changedPhrase(m.hunk.hunk.before, m.hunk.hunk.after, 'after')}”, but ${notMoving(p.views, dOf(m.sourceId), m.sourceId, p.timezone)}.`
                       : `The page still says “${changedPhrase(m.hunk.hunk.before, m.hunk.hunk.after, 'before')}”, but ${titleOf(m.sourceId)} changed.`}
                     <button
                       type="button"
                       onClick={() => (m.whole ? p.onKeepOnly(v.id, m.hunk.hunk.id) : p.onKeepHunk(m.hunk.hunk.id, m.kind === 'missing'))}
                       className="underline underline-offset-2 hover:text-red-900"
                     >
-                      {m.kind === 'stale' ? 'Undo that sentence too' : m.whole ? 'Save just that sentence' : 'Update that sentence too'}
+                      {m.kind === 'stale' ? 'Leave just that sentence as is' : m.whole ? 'Save just that sentence' : 'Update that sentence too'}
                     </button>
                   </p>
                 ))}

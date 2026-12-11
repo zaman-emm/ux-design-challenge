@@ -471,3 +471,11 @@ export function restoreChange(views: ChangeView[], id: string, d: Decisions, sna
     reviewed: pick(d.reviewed, snap.reviewed, hunkIds),
   };
 }
+
+/** Why a linked sentence would be wrong: the other change isn't happening, or its date stays. */
+export function notMoving(views: ChangeView[], d: Decisions, sourceId: string, timezone: string): string {
+  const v = views.find((x) => x.id === sourceId);
+  if (!v) return 'the change it goes with isn’t happening';
+  const due = leftSettings(v, d, timezone).find((l) => l.field === 'due_at');
+  return due ? `${v.title}’s due date stays ${due.before}` : `${v.title} isn’t changing`;
+}
