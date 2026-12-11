@@ -123,13 +123,15 @@ export function ProposalCard(p: Props) {
             label="Copy a note for the professor"
             className="mr-1 h-8 rounded-md px-2 hover:bg-muted"
           />
+          {t.undecided > 0 && (
           <button
-            type="button"
-            onClick={p.onDismiss}
-            className="bv-press h-8 rounded-md px-3 text-xs text-neutral-600 hover:bg-muted hover:text-foreground"
-          >
-            {p.leftover ? 'Dismiss these' : 'Dismiss all'}
-          </button>
+              type="button"
+              onClick={p.onDismiss}
+              className="bv-press h-8 rounded-md px-3 text-xs text-neutral-600 hover:bg-muted hover:text-foreground"
+            >
+              {t.undecided < p.views.length ? 'Dismiss the undecided' : p.leftover ? 'Dismiss these' : 'Dismiss all'}
+            </button>
+          )}
           {canFinish ? (
           <button
             type="button"

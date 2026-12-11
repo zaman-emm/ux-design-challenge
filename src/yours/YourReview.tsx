@@ -109,7 +109,7 @@ export function YourReview() {
   const dismiss = () => {
     setOutcomes((o) => {
       const next = { ...o };
-      for (const v of pending) if (!revising[v.id]) next[v.id] = 'dismissed';
+      for (const v of pending) if (!revising[v.id] && decisions.choice[v.id] === undefined) next[v.id] = 'dismissed';
       return next;
     });
     setSavedAt(new Date());
