@@ -20,6 +20,9 @@ interface Props {
   onPutBack: (id: string) => void;
   onSaveAgain: (id: string) => void;
   onBringBack: (id: string) => void;
+  /** Take a turned-down change back to the review card, checks and all. */
+  onReconsider: (id: string) => void;
+  updatedAt: Date | null;
   onKeepHunk: (hunkId: string, kept: boolean) => void;
   /** Make just this one sentence of a change that isn't going ahead. */
   onKeepOnly: (changeId: string, hunkId: string) => void;
@@ -54,6 +57,11 @@ export function Receipt(p: Props) {
             <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
             <h3 ref={heading} tabIndex={-1} className="text-sm font-semibold focus:outline-none">
               {anySaved ? `Saved in Bevel at ${time}` : `No changes made · ${time}`}
+              {p.updatedAt && (
+                <span className="ml-1.5 font-normal text-neutral-600">
+                  · updated {p.updatedAt.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}
+                </span>
+              )}
               {anySaved && (
                 <span className="ml-2 rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-800 ring-1 ring-amber-200">
                   Not in Canvas yet
@@ -118,11 +126,11 @@ export function Receipt(p: Props) {
               {(o === 'rejected' || o === 'dismissed') && (
                 <button
                   type="button"
-                  onClick={() => (o === 'dismissed' ? p.onBringBack(v.id) : p.onSaveAgain(v.id))}
+                  onClick={() => (o === 'dismissed' ? p.onBringBack(v.id) : p.onReconsider(v.id))}
                   className="inline-flex items-center gap-1 text-xs text-primary-700 hover:text-primary-900"
                 >
                   <RotateCcw className="h-3.5 w-3.5" aria-hidden />
-                  {o === 'dismissed' ? 'Bring it back to review' : v.type === 'delete' ? 'Delete it after all' : 'Make this change after all'}
+                  {o === 'dismissed' ? 'Bring it back to review' : 'Reconsider it'}
                 </button>
               )}
               {o === 'putBack' && (
@@ -226,7 +234,7 @@ function RequestCheck({ done, waiting, outcomes }: { done: ChangeView[]; waiting
 function RecordActions({ record, name }: { record: string; name: string }) {
   return (
     <div className="flex flex-shrink-0 items-center gap-3">
-      <CopyButton text={record} label="Copy record" />
+      <CopyButton key={record} text={record} label="Copy record" />
       <button
         type="button"
         onClick={() => download(name, record)}

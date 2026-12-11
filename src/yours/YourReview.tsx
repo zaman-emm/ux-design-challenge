@@ -15,6 +15,7 @@ export function YourReview() {
   const [open, setOpen] = useState<Set<string>>(() => new Set());
   const [outcomes, setOutcomes] = useState<Record<string, Outcome>>({});
   const [savedAt, setSavedAt] = useState<Date | null>(null);
+  const [updatedAt, setUpdatedAt] = useState<Date | null>(null);
   const tz = turn.course.timezone;
 
   const pending = views.filter((v) => !outcomes[v.id]);
@@ -102,11 +103,34 @@ export function YourReview() {
     setDecisions((d) => ({ ...d, choice: { ...d.choice, [id]: start } }));
   };
 
+  // Changing your mind about something you turned down goes back through the review, so its
+  // checks (a guess, an added sentence, a deletion) are answered like the first time.
+  const reconsider = (id: string) => {
+    const view = views.find((v) => v.id === id);
+    setOutcomes((o) => {
+      const next = { ...o };
+      delete next[id];
+      return next;
+    });
+    setOpen((s) => new Set(s).add(id));
+    if (!view || view.type === 'delete') {
+      setDecisions((d) => ({ ...d, choice: { ...d.choice, [id]: undefined } }));
+      return;
+    }
+    const checks = openChecks(view, decisions);
+    setDecisions((d) =>
+      checks.length > 0
+        ? { ...d, choice: { ...d.choice, [id]: undefined }, armed: { ...d.armed, [id]: true } }
+        : { ...d, choice: { ...d.choice, [id]: 'approve' } },
+    );
+  };
+
   const reset = () => {
     setDecisions(initialDecisions(views));
     setOpen(new Set());
     setOutcomes({});
     setSavedAt(null);
+    setUpdatedAt(null);
   };
 
   return (
@@ -141,8 +165,16 @@ export function YourReview() {
             outcomes={outcomes}
             decisions={decisions}
             savedAt={savedAt}
-            onPutBack={(id) => setOutcomes((o) => ({ ...o, [id]: 'putBack' }))}
-            onSaveAgain={(id) => setOutcomes((o) => ({ ...o, [id]: 'saved' }))}
+            onPutBack={(id) => {
+              setOutcomes((o) => ({ ...o, [id]: 'putBack' }));
+              setUpdatedAt(new Date());
+            }}
+            onSaveAgain={(id) => {
+              setOutcomes((o) => ({ ...o, [id]: 'saved' }));
+              setUpdatedAt(new Date());
+            }}
+            onReconsider={reconsider}
+            updatedAt={updatedAt}
             onBringBack={bringBack}
             onKeepHunk={keepHunk}
             onKeepOnly={keepOnly}

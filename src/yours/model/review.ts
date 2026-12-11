@@ -275,10 +275,11 @@ export function beforeAfterText(view: ChangeView, d: Decisions, timezone: string
       effectiveSettings(view, d, timezone).forEach((s, i) => {
         const overridden = s.field in picks && agent[i]?.after !== s.after;
         const guessed = view.interpretation?.field === s.field && !overridden;
+        const confirmed = s.field in picks;
         const tag = overridden
           ? ` [your pick; Bevel suggested ${agent[i].after}]`
           : guessed
-            ? ` [Bevel’s reading of “${view.interpretation?.quote}”, confirmed by you]`
+            ? ` [Bevel’s reading of “${view.interpretation?.quote}”${confirmed ? ', confirmed by you' : ', not yet confirmed'}]`
             : '';
         lines.push(`  ${s.label}: ${s.before} → ${s.after}${tag}`);
       });

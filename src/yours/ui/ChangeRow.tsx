@@ -162,7 +162,6 @@ function RowFlags({ view, all, decisions, timezone, sourceOn }: RowProps) {
   if (view.type !== 'delete') {
     const kept = keptHunks(view, decisions);
     const added = kept.filter((h) => h.provenance.kind === 'unasked').length;
-    const follows = kept.filter((h) => h.provenance.kind === 'follows').length;
     const addedOpen = view.hunks.some((h) => h.provenance.kind === 'unasked' && !decisions.reviewed[h.hunk.id]);
     if (added > 0)
       flags.push(
@@ -177,20 +176,6 @@ function RowFlags({ view, all, decisions, timezone, sourceOn }: RowProps) {
             {added === 1 ? 'Check 1 sentence I added' : `Check ${added} sentences I added`}
           </Flag>
         ),
-      );
-    if (follows > 0)
-      flags.push(
-        <Flag key="follows" tone="slate">
-          <Link2 className="h-3 w-3" aria-hidden />
-          {follows === 1 ? '1 sentence changed to match' : `${follows} sentences changed to match`}
-        </Flag>,
-      );
-    const leftOut = view.hunks.filter((h) => decisions.undone[h.hunk.id]).length;
-    if (leftOut > 0)
-      flags.push(
-        <Flag key="left" tone="slate">
-          {leftOut === 1 ? '1 sentence left as is' : `${leftOut} sentences left as is`}
-        </Flag>,
       );
     const off = mismatchesFor(view, decisions, sourceOn);
     if (off.length > 0)

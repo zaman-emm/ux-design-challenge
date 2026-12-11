@@ -99,7 +99,7 @@ export function ProposalCard(p: Props) {
                   }
                   className="underline underline-offset-2 hover:text-red-900"
                 >
-                  {m.kind === 'stale' ? 'Leave that sentence as is' : m.whole ? 'Make just that edit' : 'Update that sentence too'}
+                  {m.kind === 'stale' ? 'Leave that sentence as is' : m.whole ? `Approve only that sentence on ${m.view.title}` : 'Update that sentence too'}
                 </button>
               </p>
             );
