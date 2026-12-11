@@ -1,4 +1,4 @@
-import { AlertTriangle, CheckCircle2, CircleSlash, Download, RotateCcw, Trash2, Undo2 } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, CircleSlash, Download, Pencil, RotateCcw, Trash2, Undo2 } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { type ChangeView, type Decisions, beforeAfterText, mismatchesFor, summarize } from '../model/review';
 import { changedPhrase } from '../model/textDiff';
@@ -22,6 +22,8 @@ interface Props {
   onBringBack: (id: string) => void;
   /** Take a turned-down change back to the review card, checks and all. */
   onReconsider: (id: string) => void;
+  /** Send a saved change back to review, keeping your choices, to adjust them. */
+  onRevise: (id: string) => void;
   updatedAt: Date | null;
   onKeepHunk: (hunkId: string, kept: boolean) => void;
   /** Make just this one sentence of a change that isn't going ahead. */
@@ -112,31 +114,39 @@ export function Receipt(p: Props) {
                       onClick={() => (m.whole ? p.onKeepOnly(v.id, m.hunk.hunk.id) : p.onKeepHunk(m.hunk.hunk.id, m.kind === 'missing'))}
                       className="underline underline-offset-2 hover:text-red-900"
                     >
-                      {m.kind === 'stale' ? 'Put that sentence back too' : m.whole ? 'Save just that sentence' : 'Update that sentence too'}
+                      {m.kind === 'stale' ? 'Undo that sentence too' : m.whole ? 'Save just that sentence' : 'Update that sentence too'}
                     </button>
                   </p>
                 ))}
               </div>
               {o === 'saved' && (
-                <button type="button" onClick={() => p.onPutBack(v.id)} className="inline-flex items-center gap-1 text-xs text-neutral-600 hover:text-foreground">
-                  <Undo2 className="h-3.5 w-3.5" aria-hidden />
-                  {v.type === 'delete' ? 'Keep the module after all' : 'Put back'}
-                </button>
+                <div className="flex flex-wrap gap-x-4 gap-y-1">
+                  {v.type !== 'delete' && (
+                    <button type="button" onClick={() => p.onRevise(v.id)} className="bv-press inline-flex items-center gap-1 text-xs text-primary-700 hover:text-primary-900">
+                      <Pencil className="h-3.5 w-3.5" aria-hidden />
+                      Adjust what’s saved
+                    </button>
+                  )}
+                  <button type="button" onClick={() => p.onPutBack(v.id)} className="bv-press inline-flex items-center gap-1 text-xs text-neutral-600 hover:text-foreground">
+                    <Undo2 className="h-3.5 w-3.5" aria-hidden />
+                    {v.type === 'delete' ? 'Keep the module after all' : 'Undo this change'}
+                  </button>
+                </div>
               )}
               {(o === 'rejected' || o === 'dismissed') && (
                 <button
                   type="button"
                   onClick={() => (o === 'dismissed' ? p.onBringBack(v.id) : p.onReconsider(v.id))}
-                  className="inline-flex items-center gap-1 text-xs text-primary-700 hover:text-primary-900"
+                  className="bv-press inline-flex items-center gap-1 text-xs text-primary-700 hover:text-primary-900"
                 >
                   <RotateCcw className="h-3.5 w-3.5" aria-hidden />
                   {o === 'dismissed' ? 'Bring it back to review' : 'Reconsider it'}
                 </button>
               )}
               {o === 'putBack' && (
-                <button type="button" onClick={() => p.onSaveAgain(v.id)} className="inline-flex items-center gap-1 text-xs text-primary-700 hover:text-primary-900">
+                <button type="button" onClick={() => p.onSaveAgain(v.id)} className="bv-press inline-flex items-center gap-1 text-xs text-primary-700 hover:text-primary-900">
                   <RotateCcw className="h-3.5 w-3.5" aria-hidden />
-                  {v.type === 'delete' ? 'Delete it again' : 'Save it again'}
+                  {v.type === 'delete' ? 'Delete it again' : 'Redo this change'}
                 </button>
               )}
             </li>
@@ -174,7 +184,7 @@ function download(name: string, text: string) {
 
 function label(o: Outcome, v: ChangeView): string {
   if (o === 'saved') return v.type === 'delete' ? 'Marked for deletion' : 'Saved';
-  if (o === 'putBack') return v.type === 'delete' ? 'Kept' : 'Put back';
+  if (o === 'putBack') return v.type === 'delete' ? 'Kept' : 'Undone';
   if (o === 'dismissed') return 'Dismissed';
   return v.type === 'delete' ? 'Kept' : 'Rejected';
 }
@@ -238,7 +248,7 @@ function RecordActions({ record, name }: { record: string; name: string }) {
       <button
         type="button"
         onClick={() => download(name, record)}
-        className="inline-flex items-center gap-1 text-xs text-neutral-600 hover:text-foreground"
+        className="bv-press inline-flex items-center gap-1 text-xs text-neutral-600 hover:text-foreground"
       >
         <Download className="h-3.5 w-3.5" aria-hidden />
         Download record

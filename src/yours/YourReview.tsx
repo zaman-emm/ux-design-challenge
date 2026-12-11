@@ -175,6 +175,14 @@ export function YourReview() {
               setUpdatedAt(new Date());
             }}
             onReconsider={reconsider}
+            onRevise={(id) => {
+              setOutcomes((o) => {
+                const next = { ...o };
+                delete next[id];
+                return next;
+              });
+              setOpen((s) => new Set(s).add(id));
+            }}
             updatedAt={updatedAt}
             onBringBack={bringBack}
             onKeepHunk={keepHunk}
