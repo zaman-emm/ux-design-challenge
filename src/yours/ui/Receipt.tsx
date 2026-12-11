@@ -7,6 +7,10 @@ import { plural } from '../model/format';
 import { BevelCard, BevelMark, CopyButton, Suggestion } from './parts';
 
 export type Outcome = 'saved' | 'rejected' | 'putBack' | 'dismissed';
+export interface HistoryEntry {
+  at: Date;
+  text: string;
+}
 
 interface Props {
   course: string;
@@ -27,6 +31,7 @@ interface Props {
   /** Saved changes being adjusted above, with the saved decisions they stand on meanwhile. */
   revising: Record<string, Decisions>;
   updatedAt: Date | null;
+  history: HistoryEntry[];
   onKeepHunk: (hunkId: string, kept: boolean) => void;
   /** Make just this one sentence of a change that isn't going ahead. */
   onKeepOnly: (changeId: string, hunkId: string) => void;
@@ -45,6 +50,8 @@ export function Receipt(props: Props) {
     `Changes made with Bevel, saved ${p.savedAt.toLocaleDateString('en-US', { dateStyle: 'medium' })} at ${time}. Not yet sent to Canvas.`,
     ...done.map((v) => `\n[${label(p.outcomes[v.id], v)}]${p.outcomes[v.id] === 'saved' ? '' : ' Bevel suggested, not made:'} ${beforeAfterText(v, dOf(v.id), p.timezone, p.outcomes[v.id] === 'saved')}`),
     ...p.waiting.map((v) => `\n[Waiting on you] ${beforeAfterText(v, p.decisions, p.timezone, true, false)}`),
+    `\nHistory`,
+    ...p.history.map((h) => `  ${clock(h.at)}  ${h.text}`),
   ].join('\n');
   const anySaved = done.some((v) => p.outcomes[v.id] === 'saved');
   const heading = useRef<HTMLHeadingElement>(null);
@@ -176,6 +183,7 @@ export function Receipt(props: Props) {
           );
         })}
       </ul>
+      <History entries={p.history} />
     </BevelCard>
   );
 }
@@ -316,6 +324,32 @@ function RequestCheck({
     <p className={cn('border-b px-4 py-1.5 text-xs', partly > 0 ? 'bg-amber-50/60 text-amber-900' : 'bg-emerald-50/50 text-emerald-900')}>
       Checked against your request. You asked for {plural(asks.length, 'thing')}: {parts.join(', ')}.
     </p>
+  );
+}
+
+function clock(d: Date) {
+  return d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+}
+
+function History({ entries }: { entries: HistoryEntry[] }) {
+  const [open, setOpen] = useState(false);
+  if (entries.length < 2) return null;
+  return (
+    <div className="border-t px-4 py-2 text-xs text-neutral-600">
+      <button type="button" aria-expanded={open} onClick={() => setOpen((v) => !v)} className="bv-press text-primary-700 hover:text-primary-900">
+        {open ? 'Hide history' : `History (${entries.length})`}
+      </button>
+      {open && (
+        <ol className="bv-reveal mt-1 space-y-0.5">
+          {entries.map((h, i) => (
+            <li key={i} className="flex gap-3">
+              <span className="w-16 flex-shrink-0 text-neutral-500 tabular-nums">{clock(h.at)}</span>
+              <span>{h.text}</span>
+            </li>
+          ))}
+        </ol>
+      )}
+    </div>
   );
 }
 

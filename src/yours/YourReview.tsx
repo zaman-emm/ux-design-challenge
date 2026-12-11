@@ -2,9 +2,9 @@ import { useMemo, useState } from 'react';
 import { turn } from '@/data/turn';
 import { AgentFrame } from '@/frame/AgentFrame';
 import './motion.css';
-import { type Choice, type Decisions, buildViews, initialDecisions, openChecks, restoreChange, settingLeft, settle } from './model/review';
+import { type Choice, type Decisions, buildViews, initialDecisions, listJoin, openChecks, restoreChange, settingLeft, settle } from './model/review';
 import { ProposalCard } from './ui/ProposalCard';
-import { type Outcome, Receipt } from './ui/Receipt';
+import { type HistoryEntry, type Outcome, Receipt } from './ui/Receipt';
 
 /**
  * The redesign: one card in the chat that reads like the person's own request, checked off.
@@ -17,6 +17,15 @@ export function YourReview() {
   const [outcomes, setOutcomes] = useState<Record<string, Outcome>>({});
   const [savedAt, setSavedAt] = useState<Date | null>(null);
   const [updatedAt, setUpdatedAt] = useState<Date | null>(null);
+  /** Every save and change of mind, with its time: the history a lead or accreditor asks for. */
+  const [history, setHistory] = useState<HistoryEntry[]>([]);
+  const titleOf = (id: string) => views.find((v) => v.id === id)?.title ?? 'a change';
+  const log = (text: string) => {
+    const at = new Date();
+    setHistory((h) => [...h, { at, text }]);
+    setSavedAt((s) => s ?? at);
+    if (savedAt) setUpdatedAt(at);
+  };
   const tz = turn.course.timezone;
 
   // Saved changes being adjusted: the snapshot is the saved version, which stands until
@@ -96,8 +105,21 @@ export function YourReview() {
       }
       return next;
     });
-    setSavedAt(new Date());
-    if (Object.keys(revising).length) setUpdatedAt(new Date());
+    const names = (pred: (v: (typeof pending)[number]) => boolean) => listJoin(pending.filter(pred).map((v) => v.title));
+    const saved = names((v) => decisions.choice[v.id] === 'approve' && v.type !== 'delete');
+    const marked = names((v) => decisions.choice[v.id] === 'approve' && v.type === 'delete');
+    const turned = names((v) => decisions.choice[v.id] === 'reject');
+    const held = names((v) => decisions.choice[v.id] === undefined && !revising[v.id]);
+    log(
+      [
+        saved && `Saved ${saved}.`,
+        marked && `Marked ${marked} for deletion.`,
+        turned && `Turned down ${turned}.`,
+        held && `Held ${held} for later.`,
+      ]
+        .filter(Boolean)
+        .join(' ') || 'Saved.',
+    );
     setRevising({});
     setOpen(new Set());
   };
@@ -119,11 +141,12 @@ export function YourReview() {
       for (const v of pending) if (!revising[v.id] && decisions.choice[v.id] === undefined) next[v.id] = 'dismissed';
       return next;
     });
-    setSavedAt(new Date());
+    log(`Dismissed ${listJoin(pending.filter((v) => !revising[v.id] && decisions.choice[v.id] === undefined).map((v) => v.title))} without deciding.`);
     setOpen(new Set());
     cancelRevising();
   };
   const bringBack = (id: string) => {
+    log(`Brought ${titleOf(id)} back to review.`);
     setOutcomes((o) => {
       const next = { ...o };
       delete next[id];
@@ -136,6 +159,7 @@ export function YourReview() {
   // Changing your mind about something you turned down goes back through the review, so its
   // checks (a guess, an added sentence, a deletion) are answered like the first time.
   const reconsider = (id: string) => {
+    log(`Took ${titleOf(id)} back to review.`);
     const view = views.find((v) => v.id === id);
     setOutcomes((o) => {
       const next = { ...o };
@@ -191,11 +215,11 @@ export function YourReview() {
             savedAt={savedAt}
             onPutBack={(id) => {
               setOutcomes((o) => ({ ...o, [id]: 'putBack' }));
-              setUpdatedAt(new Date());
+              log(`Undid ${titleOf(id)}.`);
             }}
             onSaveAgain={(id) => {
               setOutcomes((o) => ({ ...o, [id]: 'saved' }));
-              setUpdatedAt(new Date());
+              log(`Redid ${titleOf(id)}.`);
             }}
             onReconsider={reconsider}
             revising={revising}
@@ -204,6 +228,7 @@ export function YourReview() {
               setOpen((s) => new Set(s).add(id));
             }}
             updatedAt={updatedAt}
+            history={history}
             onBringBack={bringBack}
             onKeepHunk={keepHunk}
             onKeepOnly={keepOnly}
