@@ -184,6 +184,7 @@ export function tally(views: ChangeView[], d: Decisions): Tally {
       else t.skipped++;
     }
     else if (v.type === 'delete') t.deletes++;
+    else if (leavesNothing(v, d)) t.skipped++;
     else t.edits++;
   }
   return t;
@@ -195,6 +196,14 @@ export function effectiveSettings(view: SettingsView, d: Decisions, timezone: st
   return view.change.fieldChanges
     .filter((f) => !BODY_FIELDS.has(f.field))
     .map((f) => describeSetting(f.field, f.from, f.field in picks ? picks[f.field] : f.to, timezone));
+}
+
+/** Every setting and sentence of the change is left as is: approving it would change nothing. */
+export function leavesNothing(view: ChangeView, d: Decisions): boolean {
+  if (view.type === 'delete') return false;
+  if (keptHunks(view, d).length > 0) return false;
+  if (view.type === 'page') return true;
+  return view.change.fieldChanges.filter((f) => !BODY_FIELDS.has(f.field)).every((f) => settingLeft(view, d, f.field));
 }
 
 /** Did the person choose to leave this one setting as it is, while approving the rest? */

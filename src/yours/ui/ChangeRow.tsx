@@ -35,6 +35,7 @@ import {
   type Mismatch,
   settingLeft,
   leftSettings,
+  leavesNothing,
   listJoin,
   summarize,
 } from '../model/review';
@@ -196,7 +197,13 @@ function RowFlags({ view, all, decisions, timezone, sourceOn }: RowProps) {
       </Flag>,
     );
   const left = leftSettings(view, decisions, timezone);
-  if (left.length > 0 && decisions.choice[view.id] === 'approve')
+  if (decisions.choice[view.id] === 'approve' && leavesNothing(view, decisions))
+    flags.push(
+      <Flag key="empty" tone="amber">
+        You’ve left everything as is, so saving changes nothing here
+      </Flag>,
+    );
+  else if (left.length > 0 && decisions.choice[view.id] === 'approve')
     flags.push(
       <Flag key="left" tone="slate">
         Approved, with {listJoin(left.map((l) => `${l.label.toLowerCase()} left at ${l.before}`))}

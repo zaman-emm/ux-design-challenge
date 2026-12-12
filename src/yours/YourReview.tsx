@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { turn } from '@/data/turn';
 import { AgentFrame } from '@/frame/AgentFrame';
 import './motion.css';
-import { type Choice, type Decisions, buildViews, initialDecisions, listJoin, openChecks, restoreChange, settingLeft, settle } from './model/review';
+import { type Choice, type Decisions, buildViews, initialDecisions, leavesNothing, listJoin, openChecks, restoreChange, settingLeft, settle } from './model/review';
 import { ProposalCard } from './ui/ProposalCard';
 import { type HistoryEntry, type Outcome, Receipt } from './ui/Receipt';
 
@@ -100,7 +100,8 @@ export function YourReview() {
       const next = { ...o };
       for (const v of pending) {
         const c = decisions.choice[v.id];
-        if (c === 'approve') next[v.id] = 'saved';
+        // Approved with everything left as is: nothing changes, so record it as not made.
+        if (c === 'approve') next[v.id] = leavesNothing(v, decisions) ? 'rejected' : 'saved';
         else if (c === 'reject') next[v.id] = 'rejected';
       }
       return next;

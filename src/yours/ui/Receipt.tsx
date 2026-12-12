@@ -48,7 +48,7 @@ export function Receipt(props: Props) {
   const record = [
     `${p.course}`,
     `Changes made with Bevel, saved ${p.savedAt.toLocaleDateString('en-US', { dateStyle: 'medium' })} at ${time}. Not yet sent to Canvas.`,
-    ...done.map((v) => `\n[${label(p.outcomes[v.id], v)}]${p.outcomes[v.id] === 'saved' ? '' : ' Bevel suggested, not made:'} ${beforeAfterText(v, dOf(v.id), p.timezone, p.outcomes[v.id] === 'saved')}`),
+    ...done.map((v) => `\n[${label(p.outcomes[v.id], v, dOf(v.id))}]${p.outcomes[v.id] === 'saved' ? '' : ' Bevel suggested, not made:'} ${beforeAfterText(v, dOf(v.id), p.timezone, p.outcomes[v.id] === 'saved')}`),
     ...p.waiting.map((v) => `\n[Waiting on you] ${beforeAfterText(v, p.decisions, p.timezone, true, false)}`),
     `\nHistory`,
     ...p.history.map((h) => `  ${clock(h.at)}  ${h.text}`),
@@ -116,7 +116,7 @@ export function Receipt(props: Props) {
                 <p className={cn('text-sm font-medium', o !== 'saved' && 'text-neutral-600')}>
                   {v.type === 'delete' ? `Delete “${v.title}”` : v.title}
                   <span className="ml-2 text-xs font-normal text-neutral-600">
-                    {label(o, v)}
+                    {label(o, v, dOf(v.id))}
                     {p.revising[v.id] && ' · you’re adjusting it above'}
                   </span>
                 </p>
@@ -208,7 +208,8 @@ function download(name: string, text: string) {
   URL.revokeObjectURL(url);
 }
 
-function label(o: Outcome, v: ChangeView): string {
+function label(o: Outcome, v: ChangeView, d: Decisions): string {
+  if (o === 'rejected' && d.choice[v.id] === 'approve') return 'Left as is';
   if (o === 'saved') return v.type === 'delete' ? 'Marked for deletion' : 'Saved';
   if (o === 'putBack') return v.type === 'delete' ? 'Not deleted' : 'Undone';
   if (o === 'dismissed') return 'Dismissed';
