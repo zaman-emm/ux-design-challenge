@@ -444,7 +444,8 @@ export function professorNote(views: ChangeView[], d: Decisions, course: string,
       if (i && !(i.field in (d.picks[v.id] ?? {}))) {
         const f = v.change.fieldChanges.find((c) => c.field === i.field);
         const read = (x: unknown) => describeSetting(i.field, f?.from, x, timezone).after;
-        const options = [read(f?.to), ...i.alternatives.map((a) => read(a.value))];
+        // Each date with its reason, so the professor can answer without opening anything.
+        const options = [`${read(f?.to)} (${i.why})`, ...i.alternatives.map((a) => `${read(a.value)} (${a.why})`)];
         questions.push(`For ${v.title}, "${i.quote}": did you mean ${options.join(' or ')}? I'll hold it until you confirm.`);
       }
     } else if (v.type === 'page') {
@@ -466,7 +467,8 @@ export function professorNote(views: ChangeView[], d: Decisions, course: string,
   if (questions.length) out.push(`Two quick questions first:\n${questions.map((q) => `- ${q}`).join('\n')}`.replace('Two quick questions', questions.length === 1 ? 'One quick question' : `${questions.length === 2 ? 'Two' : questions.length} quick questions`));
   out.push(...paras);
   out.push('Nothing is live for students yet. Let me know if anything looks off.');
-  return out.join('\n\n');
+  // One apostrophe style in the email: data strings use curly ones.
+  return out.join('\n\n').replace(/’/g, "'");
 }
 
 function quoteHunks(hunks: HunkView[]): string {
