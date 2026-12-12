@@ -647,7 +647,7 @@ function DeleteDetail({ view, decisions }: RowProps & { view: DeleteView }) {
                 <Trash2 className="h-3.5 w-3.5 text-red-400" aria-hidden />
                 <span>
                   {m?.[1]}
-                  {m?.[2] && <strong className="font-semibold">{m[2]}</strong>}
+                  {m?.[2] && <strong className="font-medium">{m[2]}</strong>}
                 </span>
                 <span className="ml-auto text-xs text-muted-foreground capitalize">{item.type}</span>
               </li>
@@ -659,7 +659,7 @@ function DeleteDetail({ view, decisions }: RowProps & { view: DeleteView }) {
         <p className="flex items-start gap-1.5 text-xs text-neutral-700 [&_svg]:text-primary-600">
           <ShieldCheck className="mt-px h-3.5 w-3.5 flex-shrink-0" aria-hidden />
           <span>
-            <strong className="font-semibold">Your spring {view.namesakes.join(' and ')} aren’t touched.</strong> They have
+            <strong className="font-medium">Your spring {view.namesakes.join(' and ')} aren’t touched.</strong> They have
             similar names, but they’re in Week 3: Experimental Design and are the ones being updated above.
           </span>
         </p>
@@ -667,7 +667,7 @@ function DeleteDetail({ view, decisions }: RowProps & { view: DeleteView }) {
       <p className="flex items-start gap-1.5 text-xs text-red-800">
         <AlertTriangle className="mt-px h-3.5 w-3.5 flex-shrink-0" aria-hidden />
         <span>
-          <strong className="font-semibold">Once the course is sent to Canvas, this can’t be undone.</strong> If students
+          <strong className="font-medium">Once the course is sent to Canvas, this can’t be undone.</strong> If students
           handed in work to these last term, it goes too.{' '}
           {choice === 'approve'
             ? 'Marked for deletion: it goes when you send the course to Canvas.'

@@ -22,7 +22,7 @@ Why: color should mean something. When five colors share a card, none of them st
 
 **Settled facts are plain text, not pills.** Pills are only for what needs a decision.
 
-**Every segmented control looks the same: the chosen option is white, raised and semibold; the rest are muted text.** The one exception is Approve, which fills with the primary color.
+**Every segmented control looks the same: the chosen option is a white, raised chip with a thin ring, in medium weight; the rest are muted text.** The one exception is Approve, which fills with the primary color.
 Why: one pattern to learn. Reviewers said the pale "Use this" state didn't read as chosen.
 Why: a pill asks for attention. A fact that's already true shouldn't.
 
@@ -31,7 +31,7 @@ Why: designers already read that convention. *inferred*
 
 ## Typography
 
-**Bevel's system sans. Three sizes on the card: 14 for content, 13 for summaries, 12 for meta. Weight 600 only for titles.**
+**Bevel's system sans. Three sizes on the card: 14 for content, 13 for summaries, 12 for meta. Weight 600 only for titles and the Save button; 500 for emphasis inside text and for chosen options.**
 Why: a clear hierarchy without a new font. Matching Bevel matters more than taste here. *inferred*
 
 **Sentence case everywhere, no uppercase labels.**

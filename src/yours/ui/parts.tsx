@@ -148,7 +148,7 @@ export function Note({
 }) {
   return (
     <div className={cn('rounded-lg border px-2.5 py-2 text-xs leading-snug', NOTE_TONES[tone], className)}>
-      <p className="flex items-center gap-1.5 font-semibold">
+      <p className="flex items-center gap-1.5 font-medium">
         <Icon className="h-3.5 w-3.5 flex-shrink-0" aria-hidden />
         {label}
       </p>
@@ -239,7 +239,7 @@ export function KeepToggle({
           className={cn(
             'bv-press rounded px-2 py-0.5 disabled:opacity-50',
             !undecided && kept === o.on
-              ? 'bg-white font-semibold text-neutral-900 shadow-sm ring-1 ring-neutral-300'
+              ? 'bg-white font-medium text-neutral-900 shadow-sm ring-1 ring-neutral-300'
               : 'text-neutral-500 hover:text-foreground',
           )}
         >
