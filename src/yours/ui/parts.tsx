@@ -215,7 +215,7 @@ export function KeepToggle({
   undecided?: boolean;
 }) {
   return (
-    <div className={cn('inline-flex rounded-md border bg-muted/60 p-0.5 text-[11px] font-medium whitespace-nowrap', undecided && 'border-amber-300 ring-2 ring-amber-100')}>
+    <div className={cn('inline-flex rounded-md border bg-muted/60 p-0.5 text-xs font-medium whitespace-nowrap', undecided && 'border-amber-300 ring-2 ring-amber-100')}>
       {[
         { on: true, label: labels[0] },
         { on: false, label: labels[1] },

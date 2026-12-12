@@ -403,14 +403,16 @@ function Interpretation({
               'bv-press rounded-lg border px-2.5 py-1.5 text-left focus-visible:outline-2 focus-visible:outline-primary-500',
               confirmed && picked === o.value
                 ? 'border-primary-600 bg-primary-50 ring-1 ring-primary-600'
-                : 'border-amber-300 bg-white hover:border-amber-500',
+                : confirmed
+                  ? 'border-border bg-white hover:border-neutral-400'
+                  : 'border-amber-300 bg-white hover:border-amber-500',
             )}
           >
             <span className="flex items-center gap-1.5 text-[13px] font-medium text-neutral-900">
               {confirmed && picked === o.value && <Check className="h-3.5 w-3.5 text-primary-700" aria-hidden />}
               {formatDue(o.value, timezone)}
             </span>
-            <span className="block text-[11px] text-neutral-600">
+            <span className="block text-xs text-neutral-600">
               {o.mine ? `My guess: ${o.why}` : o.why.charAt(0).toUpperCase() + o.why.slice(1)}
             </span>
           </button>
@@ -488,7 +490,7 @@ function SentenceRow({
     <li className="px-3 py-2.5">
       <div className="flex items-start gap-3">
         <div className="min-w-0 flex-1">
-          {h.hunk.section && <p className="text-[11px] text-muted-foreground">Under “{h.hunk.section}”</p>}
+          {h.hunk.section && <p className="text-xs text-muted-foreground">Under “{h.hunk.section}”</p>}
           {kept ? (
             <>
               <p className="text-[14px] leading-relaxed">
