@@ -127,6 +127,16 @@ export function YourReview() {
     setRevising({});
     setOpen(new Set());
   };
+  // Adjusting a saved change brings it back into the card, scrolled into view; what was saved
+  // stands until the person saves again.
+  const revise = (id: string) => {
+    setRevising((r) => ({ ...r, [id]: decisions }));
+    setOpen((s) => new Set(s).add(id));
+    window.setTimeout(() => {
+      const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      document.querySelector(`[data-change="${id}"]`)?.scrollIntoView({ block: 'start', behavior: still ? 'auto' : 'smooth' });
+    }, 60);
+  };
   const cancelRevising = () => {
     setDecisions((d) => {
       let next = d;
@@ -206,6 +216,8 @@ export function YourReview() {
             onDismiss={dismiss}
             onKeepOnly={keepOnly}
             sourceOn={sourceOn}
+            saved={views.filter((v) => outcomes[v.id] === 'saved' && !revising[v.id])}
+            onRevise={revise}
           />
         )}
         {savedAt && Object.keys(outcomes).length > 0 && (
@@ -227,10 +239,7 @@ export function YourReview() {
             }}
             onReconsider={reconsider}
             revising={revising}
-            onRevise={(id) => {
-              setRevising((r) => ({ ...r, [id]: decisions }));
-              setOpen((s) => new Set(s).add(id));
-            }}
+            onRevise={revise}
             updatedAt={updatedAt}
             history={history}
             lastSave={lastSave}

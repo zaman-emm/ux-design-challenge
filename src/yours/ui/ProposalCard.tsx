@@ -27,6 +27,10 @@ interface Props {
   onDismiss: () => void;
   onKeepOnly: (changeId: string, hunkId: string) => void;
   sourceOn: (changeId: string) => boolean | undefined;
+  /** Changes already saved (and not being adjusted): an edit here can put them out of step. */
+  saved: ChangeView[];
+  /** Bring a saved change back into this card to adjust it. */
+  onRevise: (id: string) => void;
 }
 
 export function ProposalCard(p: Props) {
@@ -38,6 +42,7 @@ export function ProposalCard(p: Props) {
     .flatMap((v) =>
       mismatchesFor(v, p.decisions, p.sourceOn, p.decisions.choice[v.id] === 'approve').map((m) => ({ ...m, view: v })),
     );
+  const savedOff = p.saved.flatMap((v) => mismatchesFor(v, p.decisions, p.sourceOn, true).map((m) => ({ ...m, view: v })));
   const canFinish = t.edits + t.deletes + t.skipped + t.kept > 0;
   return (
     <BevelCard>
@@ -93,6 +98,16 @@ export function ProposalCard(p: Props) {
             you send {courseCode} to Canvas, a separate step.
           </p>
           {!(p.leftover && t.undecided === p.views.length) && <p>{afterSaveLine(p.views, p.decisions)}</p>}
+          {savedOff.map((m) => (
+            <p key={m.hunk.hunk.id} className="font-medium text-amber-800">
+              {m.kind === 'stale'
+                ? `Saving this leaves ${m.view.title} saying “${changedPhrase(m.hunk.hunk.before, m.hunk.hunk.after, 'after')}”, but ${notMoving(p.all, p.decisions, m.sourceId, p.timezone)}.`
+                : `${m.view.title} still says “${changedPhrase(m.hunk.hunk.before, m.hunk.hunk.after, 'before')}”, which this changes.`}{' '}
+              <button type="button" onClick={() => p.onRevise(m.view.id)} className="underline underline-offset-2 hover:text-amber-950">
+                Adjust {m.view.title} too
+              </button>
+            </p>
+          ))}
           {off.map((m) => {
             const source = p.all.find((v) => v.id === m.sourceId)?.title ?? 'another change';
             if (!m.whole)

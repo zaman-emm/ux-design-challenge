@@ -70,6 +70,7 @@ export function ChangeRow(props: RowProps) {
 
   return (
     <section
+      data-change={view.id}
       aria-labelledby={`${uid}-title`}
       className={cn('border-t transition-colors duration-200 first:border-t-0', isDelete && choice === 'approve' && 'bg-red-50/50', rejected && 'bg-neutral-50/80')}
     >
