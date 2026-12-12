@@ -115,7 +115,7 @@ export function ChangeRow(props: RowProps) {
             title={view.title}
             value={choice}
             onChange={onChoice}
-            held={!!decisions.held?.[view.id] || !!decisions.armed[view.id]}
+            held={!!decisions.held?.[view.id] && !decisions.armed[view.id]}
             danger={isDelete}
             labels={isDelete ? { approve: 'Delete', reject: 'Don’t delete' } : { approve: 'Approve', reject: 'Reject' }}
             waiting={decisions.armed[view.id] ? openChecks(view, decisions).length : 0}
@@ -577,7 +577,8 @@ function PageDetail({ view, all, decisions, onKeepHunk, sourceOn, timezone }: Ro
   );
 }
 
-function DeleteDetail({ view }: RowProps & { view: DeleteView }) {
+function DeleteDetail({ view, decisions }: RowProps & { view: DeleteView }) {
+  const choice = decisions.choice[view.id];
   const items = view.change.items;
   return (
     <div className="space-y-2">
@@ -614,7 +615,12 @@ function DeleteDetail({ view }: RowProps & { view: DeleteView }) {
         <AlertTriangle className="mt-px h-3.5 w-3.5 flex-shrink-0" aria-hidden />
         <span>
           <strong className="font-semibold">Once the course is sent to Canvas, this can’t be undone.</strong> If students
-          handed in work to these last term, it goes too. It stays on “Not yet” until you decide.
+          handed in work to these last term, it goes too.{' '}
+          {choice === 'approve'
+            ? 'Marked for deletion: it goes when you send the course to Canvas.'
+            : choice === 'reject'
+              ? 'You chose not to delete it, so it stays.'
+              : 'Nothing is deleted unless you choose Delete.'}
         </span>
       </p>
     </div>
