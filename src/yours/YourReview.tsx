@@ -126,13 +126,17 @@ export function YourReview() {
     const saved = names((v) => decisions.choice[v.id] === 'approve' && v.type !== 'delete');
     const marked = names((v) => decisions.choice[v.id] === 'approve' && v.type === 'delete');
     const turned = names((v) => decisions.choice[v.id] === 'reject');
-    const held = names((v) => decisions.choice[v.id] === undefined && !revising[v.id]);
+    const undecided = (v: (typeof pending)[number]) => decisions.choice[v.id] === undefined && !revising[v.id];
+    // "Held" only when the person pressed Not yet; otherwise it simply wasn't decided.
+    const held = names((v) => undecided(v) && !!decisions.held?.[v.id]);
+    const untouched = names((v) => undecided(v) && !decisions.held?.[v.id]);
     log(
       [
         saved && `Saved ${saved}.`,
         marked && `Marked ${marked} for deletion.`,
         turned && `Turned down ${turned}.`,
         held && `Held ${held} for later.`,
+        untouched && `Left ${untouched} undecided.`,
       ]
         .filter(Boolean)
         .join(' ') || 'Saved.',
