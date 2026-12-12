@@ -135,11 +135,24 @@ export function ChangeRow(props: RowProps) {
           {view.type === 'page' && <PageDetail {...props} view={view} />}
           {view.type === 'delete' && <DeleteDetail {...props} view={view} />}
           <div className="mt-3 flex items-center justify-between gap-4">
+            {/* What stays the same rides on this last line, so an open row holds three blocks. */}
             <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
               {view.type === 'settings' && view.published && (
                 <>
                   <Eye className="h-3.5 w-3.5" aria-hidden />
                   Visible to students once it’s in Canvas
+                </>
+              )}
+              {view.type === 'settings' && view.hunks.length === 0 && (
+                <>
+                  {view.published ? ' · ' : ''}
+                  The {view.noun === 'Assignment' ? 'instructions stay' : 'discussion prompt stays'} the same
+                </>
+              )}
+              {view.type === 'page' && view.body.sameStructure && (
+                <>
+                  <ListChecks className="h-3.5 w-3.5" aria-hidden />
+                  Headings, lists and links stay the same
                 </>
               )}
             </p>
@@ -354,11 +367,7 @@ function SettingsDetail({ view, all, decisions, timezone, onKeepHunk, onPick, so
           sourceOn={sourceOn}
           timezone={timezone}
         />
-      ) : (
-        <p className="text-xs text-muted-foreground">
-          The {view.noun === 'Assignment' ? 'instructions stay' : 'discussion prompt stays'} the same.
-        </p>
-      )}
+      ) : null}
 
     </div>
   );
@@ -616,12 +625,6 @@ function PageDetail({ view, all, decisions, onKeepHunk, sourceOn, timezone }: Ro
   return (
     <div className="space-y-2">
       <Sentences view={view} all={all} decisions={decisions} onKeep={onKeepHunk} sourceOn={sourceOn} timezone={timezone} />
-      {view.body.sameStructure && (
-        <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-          <ListChecks className="h-3.5 w-3.5" aria-hidden />
-          Headings, lists and links stay the same. Only the wording above changes.
-        </p>
-      )}
       <WholePage view={view} decisions={decisions} />
     </div>
   );
