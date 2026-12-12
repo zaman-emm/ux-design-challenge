@@ -55,6 +55,9 @@ export interface RowProps {
   onPick: (field: string, value: unknown) => void;
   /** Is another change going ahead? Undefined while undecided. */
   sourceOn: (changeId: string) => boolean | undefined;
+  /** Already saved, and being adjusted: what's saved stands until the next save. */
+  revising?: boolean;
+  onCancelRevising?: () => void;
 }
 
 const ICONS = { Assignment: ClipboardList, Discussion: MessagesSquare };
@@ -151,7 +154,7 @@ export function ChangeRow(props: RowProps) {
 }
 
 /** Flags under the summary: why this one wants a look, before anything is opened. */
-function RowFlags({ view, all, decisions, timezone, sourceOn }: RowProps) {
+function RowFlags({ view, all, decisions, timezone, sourceOn, revising, onCancelRevising }: RowProps) {
   const flags: ReactNode[] = [];
   const undecided = decisions.choice[view.id] === undefined;
   if (view.type === 'settings' && view.interpretation) {
@@ -218,11 +221,26 @@ function RowFlags({ view, all, decisions, timezone, sourceOn }: RowProps) {
         Approved, with {listJoin(left.map((l) => `${l.label.toLowerCase()} left at ${l.before}`))}
       </Flag>,
     );
-  else if (flags.length === 0 && view.type !== 'delete' && needsALook(view).length === 0 && decisions.choice[view.id] === 'approve')
+  else if (!revising && flags.length === 0 && view.type !== 'delete' && needsALook(view).length === 0 && decisions.choice[view.id] === 'approve') {
+    // Say plainly what's in it beyond the request, so "approved" doesn't overstate.
+    const follows = view.hunks.some((h) => h.provenance.kind === 'follows' && !decisions.undone[h.hunk.id]);
+    const what = view.type === 'settings' && view.noun === 'Assignment' ? 'instructions' : view.type === 'settings' ? 'prompt' : 'wording';
     flags.push(
       <Flag key="ready" tone="slate">
         <Check className="h-3 w-3" aria-hidden />
-        Matches your request, so I’ve approved it. Nothing is saved until you press Save.
+        {follows ? `What you asked, with the ${what} reworded to match, so I’ve approved it.` : 'What you asked, so I’ve approved it.'} Nothing is saved until you press Save.
+      </Flag>,
+    );
+  }
+  if (revising)
+    // Cancel sits here too, since adjusting scrolls the card's header out of view.
+    flags.push(
+      <Flag key="revising" tone="slate">
+        <Check className="h-3 w-3" aria-hidden />
+        Saved. What you change here replaces it when you save again.
+        <button type="button" onClick={onCancelRevising} className="bv-press ml-1 font-medium text-primary-700 underline underline-offset-2 hover:text-primary-900">
+          Cancel
+        </button>
       </Flag>,
     );
   if (flags.length === 0) return null;

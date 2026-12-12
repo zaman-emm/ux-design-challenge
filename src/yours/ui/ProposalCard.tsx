@@ -87,6 +87,8 @@ export function ProposalCard(p: Props) {
             onKeepHunk={p.onKeepHunk}
             onPick={(field, value) => p.onPick(view.id, field, value)}
             sourceOn={p.sourceOn}
+            revising={p.revising.includes(view.id)}
+            onCancelRevising={p.onCancelRevising}
           />
         ))}
       </div>
