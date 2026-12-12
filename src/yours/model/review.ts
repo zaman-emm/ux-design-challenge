@@ -402,8 +402,12 @@ export function mismatchesFor(
     const p = h.provenance;
     if (p.kind !== 'follows' || p.changeId === view.id) continue;
     const on = sourceOn(p.changeId);
-    if (on === undefined) continue;
     const kept = viewOn && !d.undone[h.hunk.id];
+    // The other change not decided yet still counts: saving this alone leaves the two apart.
+    if (on === undefined) {
+      if (kept) out.push({ hunk: h, kind: 'stale', sourceId: p.changeId, whole: false });
+      continue;
+    }
     if (kept && !on) out.push({ hunk: h, kind: 'stale', sourceId: p.changeId, whole: false });
     if (!kept && on) out.push({ hunk: h, kind: 'missing', sourceId: p.changeId, whole: !viewOn });
   }
@@ -510,6 +514,11 @@ export function restoreChange(views: ChangeView[], id: string, d: Decisions, sna
 export function notMoving(views: ChangeView[], d: Decisions, sourceId: string, timezone: string): string {
   const v = views.find((x) => x.id === sourceId);
   if (!v) return 'the change it goes with isn’t happening';
+  // Not decided (or set aside): the other change isn't saved, so its old date still stands.
+  if (d.choice[sourceId] === undefined) {
+    const was = v.type !== 'settings' ? undefined : effectiveSettings(v, d, timezone).find((s) => s.field === 'due_at')?.before;
+    return was ? `${v.title} isn’t saved and is still due ${was}` : `${v.title} isn’t saved`;
+  }
   const due = leftSettings(v, d, timezone).find((l) => l.field === 'due_at');
   return due ? `${v.title}’s due date stays ${due.before}` : `${v.title} isn’t changing`;
 }
