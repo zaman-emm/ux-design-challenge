@@ -53,9 +53,12 @@ export function DecisionControl({
   title,
   waiting = 0,
   held = false,
+  noHold = false,
 }: {
   /** "Not yet" was chosen on purpose. Until then no option shows as chosen. */
   held?: boolean;
+  /** Adjusting a saved change: keep it (with edits) or undo it; "Not yet" would mean nothing. */
+  noHold?: boolean;
   /** Approve was pressed but questions are open: show it as pending. */
   waiting?: number;
   value: Choice;
@@ -66,7 +69,7 @@ export function DecisionControl({
 }) {
   const options: { id: Choice; label: string; Icon: typeof Check }[] = [
     { id: 'approve', label: labels.approve, Icon: Check },
-    { id: undefined, label: 'Not yet', Icon: Clock },
+    ...(noHold ? [] : [{ id: undefined, label: 'Not yet', Icon: Clock }]),
     { id: 'reject', label: labels.reject, Icon: X },
   ];
   const current = options.findIndex((o) => o.id === value);

@@ -123,6 +123,7 @@ export function ChangeRow(props: RowProps) {
             danger={isDelete}
             labels={isDelete ? { approve: 'Delete', reject: 'Don’t delete' } : { approve: 'Approve', reject: 'Reject' }}
             waiting={decisions.armed[view.id] ? openChecks(view, decisions).length : 0}
+            noHold={props.revising}
           />
         </div>
       </div>
