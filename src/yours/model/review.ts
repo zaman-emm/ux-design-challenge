@@ -261,6 +261,24 @@ export function summarize(view: ChangeView, d: Decisions, timezone: string): str
   }
 }
 
+/** What a turned-down change leaves in place, in the same shape as its summary. */
+export function staysAs(view: ChangeView, d: Decisions, timezone: string): string {
+  switch (view.type) {
+    case 'settings': {
+      const parts = effectiveSettings(view, d, timezone).map((s) => {
+        if (s.field === 'due_at') return s.before === 'No due date' ? 'no due date' : `due ${s.before}`;
+        if (s.field === 'submission_types') return `students ${s.before.toLowerCase()}`;
+        return s.before.charAt(0).toLowerCase() + s.before.slice(1);
+      });
+      return parts.length ? `Stays ${parts.join(' · ')}` : 'Stays as it is';
+    }
+    case 'page':
+      return 'The page stays word for word';
+    case 'delete':
+      return 'The module and everything in it stay';
+  }
+}
+
 export const ITEM_NOUNS: Record<string, string> = {
   page: 'a page',
   assignment: 'an assignment',

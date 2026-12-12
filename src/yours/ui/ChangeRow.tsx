@@ -37,6 +37,7 @@ import {
   leftSettings,
   leavesNothing,
   listJoin,
+  staysAs,
   summarize,
 } from '../model/review';
 import { CopyButton, DecisionControl, Flag, KeepToggle, Note, Suggestion } from './parts';
@@ -106,8 +107,7 @@ export function ChangeRow(props: RowProps) {
             </span>
           </button>
           <p id={`${uid}-summary`} className={cn('mt-0.5 text-[13px] leading-snug', rejected ? 'text-muted-foreground' : 'text-neutral-700')}>
-            <span>{summarize(view, decisions, timezone)}</span>
-            {rejected && <span className="ml-2 text-xs font-medium text-neutral-600 no-underline">· Won’t change</span>}
+            <span>{rejected ? staysAs(view, decisions, timezone) : summarize(view, decisions, timezone)}</span>
           </p>
           {!rejected && <RowFlags {...props} />}
         </div>
