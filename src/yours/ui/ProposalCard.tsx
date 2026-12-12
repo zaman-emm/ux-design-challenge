@@ -91,7 +91,7 @@ export function ProposalCard(p: Props) {
         ))}
       </div>
 
-      <footer className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t bg-muted/40 px-4 py-3">
+      <footer className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t px-4 py-3">
         <div className="min-w-0 flex-1 basis-96 text-xs leading-relaxed text-neutral-600">
           <p>
             <span className="font-semibold text-neutral-900">Saving keeps these in Bevel.</span> Students see nothing until
@@ -156,25 +156,27 @@ export function ProposalCard(p: Props) {
               {t.undecided < p.views.length ? 'Dismiss the undecided' : p.leftover ? 'Dismiss these' : 'Dismiss all'}
             </button>
           )}
-          {canFinish ? (
+          {/* Save stays in place when there's nothing to save yet, so the footer doesn't jump. */}
+          {!canFinish && (
+            <span id="bv-save-hint" className="text-xs text-neutral-600">
+              {p.views.length === 1 ? `Approve or reject ${p.views[0].title} first` : 'Approve or reject a change first'}
+            </span>
+          )}
           <button
             type="button"
             onClick={p.onSave}
+            disabled={!canFinish}
+            aria-describedby={canFinish ? undefined : 'bv-save-hint'}
             className={cn(
-              'bv-press inline-flex h-8 items-center gap-1.5 rounded-md px-3.5 text-xs font-semibold shadow-sm disabled:cursor-not-allowed disabled:border disabled:border-dashed disabled:border-neutral-300 disabled:bg-transparent disabled:text-neutral-600 disabled:shadow-none',
-              t.edits > 0 || t.deletes > 0
-                  ? 'bg-primary-700 text-white hover:bg-primary-800'
-                  : 'bg-neutral-800 text-white hover:bg-neutral-900',
+              'bv-press inline-flex h-8 items-center gap-1.5 rounded-md px-3.5 text-xs font-semibold disabled:cursor-not-allowed disabled:bg-neutral-100 disabled:text-neutral-500',
+              t.edits > 0 || t.deletes > 0 || !canFinish
+                ? 'bg-primary-700 text-white hover:bg-primary-800'
+                : 'bg-neutral-800 text-white hover:bg-neutral-900',
             )}
           >
             {t.deletes > 0 && <Trash2 className="h-3.5 w-3.5 text-red-200" aria-hidden />}
-            {saveLabel(t)}
+            {canFinish ? saveLabel(t) : 'Save'}
           </button>
-          ) : (
-            <span className="text-xs font-medium text-neutral-600">
-              {p.views.length === 1 ? `Approve or reject ${p.views[0].title} to save` : 'Approve or reject a change to save'}
-            </span>
-          )}
         </div>
       </footer>
     </BevelCard>

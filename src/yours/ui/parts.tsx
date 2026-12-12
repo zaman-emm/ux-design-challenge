@@ -28,7 +28,7 @@ export function BevelCard({
   className?: string;
 }) {
   return (
-    <div className={cn('bv-enter relative drop-shadow-[0_1px_2px_rgb(0_0_0/0.06)]', className)}>
+    <div className={cn('bv-enter relative', className)}>
       <div
         className={cn('rounded-xl p-px', 'bg-neutral-300')}
         style={{ clipPath: CHAMFER(CUT) }}

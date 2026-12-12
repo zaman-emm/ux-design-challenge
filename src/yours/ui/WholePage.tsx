@@ -30,7 +30,7 @@ export function WholePage({ view, decisions: given }: { view: PageView; decision
       </button>
       {open && (
         <div className="bv-reveal border-t">
-          <div role="radiogroup" aria-label="How to show the page" className="flex gap-1 border-b bg-muted/40 px-3 py-1.5 text-xs">
+          <div role="radiogroup" aria-label="How to show the page" className="flex gap-1 border-b px-3 py-1.5 text-xs">
             {[
               { on: false, label: 'With changes marked' },
               { on: true, label: 'As students will see it' },
