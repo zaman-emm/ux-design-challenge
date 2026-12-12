@@ -153,7 +153,7 @@ export function ProposalCard(p: Props) {
               onClick={p.onDismiss}
               className="bv-press h-8 rounded-md px-3 text-xs text-neutral-600 hover:bg-muted hover:text-foreground"
             >
-              {t.undecided < p.views.length ? 'Dismiss the undecided' : p.leftover ? 'Dismiss these' : 'Dismiss all'}
+              {t.undecided < p.views.length ? `Dismiss ${t.undecided} undecided` : p.leftover ? 'Dismiss these' : 'Dismiss all'}
             </button>
           )}
           {/* Save stays in place when there's nothing to save yet, so the footer doesn't jump. */}
