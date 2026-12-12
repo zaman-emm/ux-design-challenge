@@ -3,7 +3,7 @@ import { cn } from '@/lib/cn';
 import { type ChangeView, type Decisions, beforeAfterText, effectiveSettings, leftSettings, mismatchesFor, notMoving, settingLeft, summarize } from '../model/review';
 import { changedPhrase } from '../model/textDiff';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
-import { plural } from '../model/format';
+import { plural, timezoneName } from '../model/format';
 import { BevelCard, BevelMark, CopyButton, Suggestion } from './parts';
 
 export type Outcome = 'saved' | 'rejected' | 'putBack' | 'dismissed';
@@ -47,13 +47,29 @@ export function Receipt(props: Props) {
   const done = p.views.filter((v) => p.outcomes[v.id]);
   const time = p.savedAt.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
   const courseCode = p.course.split(':')[0];
+  const titleOf = (id: string) => p.views.find((v) => v.id === id)?.title ?? 'the change it goes with';
+  const sourceOn = (id: string) => {
+    const v = p.views.find((x) => x.id === id);
+    if (v && settingLeft(v, dOf(v.id), 'due_at')) return false;
+    return p.outcomes[id] === undefined ? undefined : p.outcomes[id] === 'saved';
+  };
   const record = [
     `${p.course}`,
-    `Changes made with Bevel, saved ${p.savedAt.toLocaleDateString('en-US', { dateStyle: 'medium' })} at ${time}. Not yet sent to Canvas.`,
-    ...done.map((v) => `\n[${label(p.outcomes[v.id], v, dOf(v.id))}]${p.outcomes[v.id] === 'saved' ? '' : ' Bevel suggested, not made:'} ${beforeAfterText(v, dOf(v.id), p.timezone, p.outcomes[v.id] === 'saved')}`),
+    `Changes made with Bevel, first saved ${stamp(p.savedAt)}. Not yet sent to Canvas. Due dates are in ${timezoneName(p.timezone)}.`,
+    ...done.map((v) => {
+      const o = p.outcomes[v.id];
+      const head = `\n[${label(o, v, dOf(v.id))}]${o === 'saved' ? '' : ' Bevel suggested, not made:'} ${beforeAfterText(v, dOf(v.id), p.timezone, o === 'saved')}`;
+      // A known conflict goes in the record too, not only on screen.
+      const warn = (o === 'dismissed' ? [] : mismatchesFor(v, dOf(v.id), sourceOn, o === 'saved')).map((m) =>
+        m.kind === 'stale'
+          ? `  ! Says “${changedPhrase(m.hunk.hunk.before, m.hunk.hunk.after, 'after')}”, but ${notMoving(p.views, dOf(m.sourceId), m.sourceId, p.timezone)}.`
+          : `  ! Still says “${changedPhrase(m.hunk.hunk.before, m.hunk.hunk.after, 'before')}”, but ${titleOf(m.sourceId)} is changing.`,
+      );
+      return [head, ...warn].join('\n');
+    }),
     ...p.waiting.map((v) => `\n[Waiting on you] ${beforeAfterText(v, p.decisions, p.timezone, true, false)}`),
     `\nHistory`,
-    ...p.history.map((h) => `  ${clock(h.at)}  ${h.text}`),
+    ...p.history.map((h) => `  ${stamp(h.at)}  ${h.text}`),
   ].join('\n');
   const anySaved = done.some((v) => p.outcomes[v.id] === 'saved');
   const heading = useRef<HTMLHeadingElement>(null);
@@ -61,12 +77,6 @@ export function Receipt(props: Props) {
   useEffect(() => {
     if (nothingWaiting) heading.current?.focus();
   }, [p.savedAt, nothingWaiting]);
-  const titleOf = (id: string) => p.views.find((v) => v.id === id)?.title ?? 'the change it goes with';
-  const sourceOn = (id: string) => {
-    const v = p.views.find((x) => x.id === id);
-    if (v && settingLeft(v, dOf(v.id), 'due_at')) return false;
-    return p.outcomes[id] === undefined ? undefined : p.outcomes[id] === 'saved';
-  };
 
   return (
     <BevelCard tone="done">
@@ -329,6 +339,10 @@ function RequestCheck({
       Checked against your request. You asked for {plural(asks.length, 'thing')}: {parts.join(', ')}.
     </p>
   );
+}
+
+function stamp(d: Date) {
+  return `${d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}, ${clock(d)}`;
 }
 
 function clock(d: Date) {

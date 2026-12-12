@@ -278,15 +278,15 @@ export function listJoin(items: string[]): string {
 export function beforeAfterText(view: ChangeView, d: Decisions, timezone: string, made = true, decided = true): string {
   const lines: string[] = [];
   const keptByFor = (id: string) =>
-    !made ? '' : !decided ? '; not decided yet' : d.reviewed[id] ? '; used by you' : '; came with your approval of the change';
+    !made ? '' : !decided ? '; not decided yet' : d.reviewed[id] ? '; used by you' : '; approved by you with the change';
   const sentences = (v: SettingsView | PageView, indent: string) => {
     for (const h of v.hunks) {
       const where = h.hunk.section ? ` (under “${h.hunk.section}”)` : '';
       if (made && d.undone[h.hunk.id]) {
         lines.push(
           h.hunk.before
-            ? `${indent}Left as is${where}: Bevel suggested “${h.hunk.after || '(remove it)'}”${decided ? ', you kept the original' : ''}.`
-            : `${indent}Not added${where}: Bevel suggested adding “${h.hunk.after}”.`,
+            ? `${indent}Left as is${where}: Bevel suggested “${h.hunk.after || '(remove it)'}”${decided ? '; you kept the original' : ''}`
+            : `${indent}Not added${where}: Bevel suggested adding “${h.hunk.after}”`,
         );
         continue;
       }
@@ -330,7 +330,7 @@ export function beforeAfterText(view: ChangeView, d: Decisions, timezone: string
       sentences(view, '  ');
       break;
     case 'delete':
-      lines.push(`Delete module “${view.title}”, with:`);
+      lines.push(`Delete module “${view.title}” (can’t be undone once sent to Canvas), with:`);
       for (const i of view.change.items) lines.push(`  - ${i.title} (${i.type})`);
       break;
   }
