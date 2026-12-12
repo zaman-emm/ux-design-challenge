@@ -164,7 +164,11 @@ export function ProposalCard(p: Props) {
           {/* Save stays in place when there's nothing to save yet, so the footer doesn't jump. */}
           {!canFinish && (
             <span id="bv-save-hint" className="text-xs text-neutral-600">
-              {p.views.length === 1 ? `Approve or reject ${p.views[0].title} first` : 'Approve or reject a change first'}
+              {p.views.length === 1 && p.views[0].type === 'delete'
+                ? 'Choose Delete or Don’t delete first'
+                : p.views.length === 1
+                  ? `Approve or reject ${p.views[0].title} first`
+                  : 'Decide on a change first'}
             </span>
           )}
           <button
