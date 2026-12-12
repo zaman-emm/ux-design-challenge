@@ -494,7 +494,7 @@ function SentenceRow({
               <p className="text-[14px] leading-relaxed">
                 <Suggestion before={h.hunk.before} after={h.hunk.after} />
               </p>
-              <Origin h={h} />
+              <Origin h={h} reviewed={reviewed} />
             </>
           ) : (
             <>
@@ -537,7 +537,7 @@ function SentenceRow({
   );
 }
 
-function Origin({ h }: { h: HunkView }) {
+function Origin({ h, reviewed }: { h: HunkView; reviewed: boolean }) {
   const p = h.provenance;
   if (p.kind === 'asked')
     return (
@@ -553,10 +553,17 @@ function Origin({ h }: { h: HunkView }) {
         Follows from your request. {p.reason}.
       </p>
     );
+  if (reviewed)
+    return (
+      <p className="mt-1 flex items-center gap-1.5 text-xs text-neutral-600">
+        <Sparkles className="h-3.5 w-3.5" aria-hidden />
+        I added this, and you chose to keep it.
+      </p>
+    );
   return (
     <p className="mt-1 flex items-center gap-1.5 text-xs font-medium text-amber-800">
       <Sparkles className="h-3.5 w-3.5" aria-hidden />
-      I added this. Your request didn’t mention it. Add it, or leave the page as it was?
+      I added this; your request didn’t mention it. Add it, or leave the page as it was?
     </p>
   );
 }
