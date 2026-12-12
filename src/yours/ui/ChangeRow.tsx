@@ -129,7 +129,15 @@ export function ChangeRow(props: RowProps) {
           {view.type === 'settings' && <SettingsDetail {...props} view={view} />}
           {view.type === 'page' && <PageDetail {...props} view={view} />}
           {view.type === 'delete' && <DeleteDetail {...props} view={view} />}
-          <div className="mt-3 flex justify-end">
+          <div className="mt-3 flex items-center justify-between gap-4">
+            <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+              {view.type === 'settings' && view.published && (
+                <>
+                  <Eye className="h-3.5 w-3.5" aria-hidden />
+                  Visible to students once it’s in Canvas
+                </>
+              )}
+            </p>
             <CopyButton
               text={beforeAfterText(view, decisions, timezone, true, decisions.choice[view.id] !== undefined)}
               label={view.type === 'delete' ? 'Copy what’s deleted' : 'Copy before and after for faculty'}
@@ -327,12 +335,6 @@ function SettingsDetail({ view, all, decisions, timezone, onKeepHunk, onPick, so
         </p>
       )}
 
-      {view.published && (
-        <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-          <Eye className="h-3.5 w-3.5" aria-hidden />
-          Published, so students will see this once the course is sent to Canvas.
-        </p>
-      )}
     </div>
   );
 }
