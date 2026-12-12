@@ -1,7 +1,7 @@
 import { Trash2 } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { plural, timezoneName } from '../model/format';
-import { type ChangeView, type Choice, type Decisions, type Tally, listJoin, mismatchesFor, needsALook, notMoving, professorNote, saveLabel, tally } from '../model/review';
+import { type ChangeView, type Choice, type Decisions, type Tally, initialDecisions, listJoin, mismatchesFor, needsALook, notMoving, professorNote, saveLabel, tally } from '../model/review';
 import { changedPhrase } from '../model/textDiff';
 import { ChangeRow } from './ChangeRow';
 import { BevelCard, BevelMark, CopyButton } from './parts';
@@ -43,6 +43,9 @@ export function ProposalCard(p: Props) {
       mismatchesFor(v, p.decisions, p.sourceOn, p.decisions.choice[v.id] === 'approve').map((m) => ({ ...m, view: v })),
     );
   const savedOff = p.saved.flatMap((v) => mismatchesFor(v, p.decisions, p.sourceOn, true).map((m) => ({ ...m, view: v })));
+  // Bevel's first read holds until the person decides something; then the line counts what's left.
+  const start = initialDecisions(p.views).choice;
+  const fresh = p.views.every((v) => p.decisions.choice[v.id] === start[v.id]);
   const canFinish = t.edits + t.deletes + t.skipped + t.kept > 0;
   return (
     <BevelCard>
@@ -66,7 +69,7 @@ export function ProposalCard(p: Props) {
                 ? t.undecided > 0
                   ? `${plural(t.undecided, 'change')} waiting on you.`
                   : 'You’ve decided these. Save when you’re ready.'
-                : `${plural(p.views.length, 'change')} to ${courseCode}. ${t.undecided === 0 ? 'You’ve decided each one; nothing is saved until you press Save.' : readyLine(p.views)} Times are ${timezoneName(p.timezone)}.`}
+                : `${plural(p.views.length, 'change')} to ${courseCode}. ${t.undecided === 0 ? 'You’ve decided each one; nothing is saved until you press Save.' : fresh ? readyLine(p.views) : `${t.undecided} still ${t.undecided === 1 ? 'needs' : 'need'} a look from you.`} Times are ${timezoneName(p.timezone)}.`}
             </p>
           </div>
         </div>
