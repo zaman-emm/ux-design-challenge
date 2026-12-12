@@ -93,12 +93,12 @@ export function Receipt(props: Props) {
               {anySaved ? `Saved in Bevel at ${time}` : `No changes made · ${time}`}
               {p.updatedAt && (
                 <span className="ml-1.5 font-normal text-neutral-600">
-                  · updated {p.updatedAt.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}
+                  {' '}· updated {p.updatedAt.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}
                 </span>
               )}
               {anySaved && (
                 <span className="ml-2 text-xs font-normal text-neutral-600">
-                  · Not in Canvas yet
+                  {' '}· Not in Canvas yet
                 </span>
               )}
             </h3>
