@@ -76,7 +76,11 @@ export function Receipt(props: Props) {
   const heading = useRef<HTMLHeadingElement>(null);
   // Each save brings the receipt into view and focus, so the person sees it worked.
   useEffect(() => {
-    if (p.lastSave) heading.current?.focus();
+    const h = heading.current;
+    if (!p.lastSave || !h) return;
+    h.focus({ preventScroll: true });
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    h.scrollIntoView({ block: 'start', behavior: still ? 'auto' : 'smooth' });
   }, [p.lastSave]);
 
   return (
