@@ -463,12 +463,16 @@ export function professorNote(views: ChangeView[], d: Decisions, course: string,
           questions.push(`Bevel suggested adding "${h.hunk.after}" to ${v.title}. I've left it out for now: do you want something like it there?`);
     } else {
       const kinds = v.change.items.map((i) => ITEM_NOUNS[i.type].replace(/^an? /, ''));
-      paras.push(`The old "${v.title}" module would be deleted, with its ${listJoin(kinds)}.${v.namesakes.length ? ` The spring ${listJoin(v.namesakes)} aren't touched.` : ''}`);
+      const spring = v.namesakes.length ? ` The spring ${listJoin(v.namesakes)} aren't touched.` : '';
+      // Still undecided: ask rather than announce.
+      if (d.choice[v.id] === undefined)
+        questions.push(`OK to delete the old "${v.title}" module? Its ${listJoin(kinds)} go with it, and that can't be undone once it's in Canvas.${spring}`);
+      else paras.push(`The old "${v.title}" module will be deleted, with its ${listJoin(kinds)}.${spring}`);
     }
   }
   const code = course.split(':')[0];
   const out = [`Hi,\n\nHere's what I'm planning to change in ${code}. Times are ${timezoneName(timezone)}.`];
-  if (questions.length) out.push(`Two quick questions first:\n${questions.map((q) => `- ${q}`).join('\n')}`.replace('Two quick questions', questions.length === 1 ? 'One quick question' : `${questions.length === 2 ? 'Two' : questions.length} quick questions`));
+  if (questions.length) out.push(`Two quick questions first:\n${questions.map((q) => `- ${q}`).join('\n')}`.replace('Two quick questions', questions.length === 1 ? 'One quick question' : `${['Two', 'Three', 'Four', 'Five'][questions.length - 2] ?? questions.length} quick questions`));
   out.push(...paras);
   out.push('Nothing is live for students yet. Let me know if anything looks off.');
   // One apostrophe style in the email: data strings use curly ones.

@@ -143,7 +143,7 @@ export function ProposalCard(p: Props) {
         </div>
         <div className="ml-auto flex flex-shrink-0 items-center gap-2">
           <CopyButton
-            text={professorNote(p.views, p.decisions, p.course, p.timezone)}
+            text={professorNote(p.all.filter((v) => p.views.includes(v) || p.saved.includes(v)), p.decisions, p.course, p.timezone)}
             label="Copy a note for the professor"
             className="mr-1 h-8 rounded-md px-2 hover:bg-muted"
           />
