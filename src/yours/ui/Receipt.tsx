@@ -212,9 +212,9 @@ function detail(o: Outcome, v: ChangeView, p: Props): string {
       return `Deleted with its ${v.change.items.length} items when the course is sent to Canvas. Can’t be undone after that.`;
     return summarize(v, p.revising[v.id] ?? p.decisions, p.timezone);
   }
-  if (o === 'putBack') return v.type === 'delete' ? 'Nothing will be deleted.' : 'Back to how it was. Nothing changes.';
-  if (o === 'dismissed') return 'Dismissed without a decision. Nothing changes.';
-  return v.type === 'delete' ? 'You kept it. Nothing will be deleted.' : 'You rejected this. Nothing changes.';
+  // The label already says what happened; this line says what stays, in the course's terms.
+  if (v.type === 'delete') return 'The module stays.';
+  return o === 'putBack' ? 'Back to how it was.' : 'Stays as it is.';
 }
 
 function download(name: string, text: string) {
