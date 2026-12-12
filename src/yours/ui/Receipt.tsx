@@ -52,7 +52,14 @@ export function Receipt(props: Props) {
   const sourceOn = (id: string) => {
     const v = p.views.find((x) => x.id === id);
     if (v && settingLeft(v, dOf(v.id), 'due_at')) return false;
-    return p.outcomes[id] === undefined ? undefined : p.outcomes[id] === 'saved';
+    const o = p.outcomes[id];
+    // Still in the card above: a decision made there counts, so an approved change isn't
+    // reported as "not changing" just because it hasn't been saved yet.
+    if (o === undefined) {
+      const c = p.decisions.choice[id];
+      return c === undefined ? undefined : c === 'approve';
+    }
+    return o === 'saved';
   };
   const record = [
     `${p.course}`,
