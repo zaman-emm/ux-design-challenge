@@ -91,7 +91,8 @@ export function DecisionControl({
       role="radiogroup"
       aria-label={`Decision for ${title}`}
       onKeyDown={move}
-      className="inline-flex rounded-lg border bg-muted/60 p-0.5"
+      // One width for every row's control, so the columns line up and nothing shifts.
+      className="inline-flex min-w-[16.75rem] rounded-lg border bg-muted/60 p-0.5"
     >
       {options.map((o, i) => {
         const on = value === o.id && (o.id !== undefined || held);
@@ -104,7 +105,7 @@ export function DecisionControl({
             tabIndex={i === (current >= 0 && (value !== undefined || held) ? current : 0) ? 0 : -1}
             onClick={() => onChange(o.id)}
             className={cn(
-              'bv-press inline-flex h-7 items-center gap-1 rounded-md px-2.5 text-xs font-medium whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary-500',
+              'bv-press inline-flex h-7 flex-auto items-center justify-center gap-1 rounded-md px-2.5 text-xs font-medium whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary-500',
               !on && 'text-neutral-600 hover:text-foreground',
               !on && o.id === 'approve' && waiting > 0 && 'bg-primary-50 text-primary-800 ring-1 ring-primary-200',
               on && o.id === 'approve' && (danger ? 'bg-red-600 text-white shadow-sm' : 'bg-primary-700 text-white shadow-sm'),
