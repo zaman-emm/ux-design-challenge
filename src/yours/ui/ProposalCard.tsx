@@ -56,7 +56,7 @@ export function ProposalCard(p: Props) {
             <p className="text-xs text-muted-foreground">
               {p.revising.length > 0 ? (
                 <>
-                  {editing ? '' : `${plural(t.undecided, 'change')} still to decide. `}
+                  {editing || t.undecided === 0 ? '' : `${plural(t.undecided, 'change')} still to decide. `}
                   {editing ? 'What you saved stands until you save again.' : `Your saved ${listJoin(p.views.filter((v) => p.revising.includes(v.id)).map((v) => v.title))} stands until you save again.`}{' '}
                   <button type="button" onClick={p.onCancelRevising} className="bv-press font-medium text-primary-700 underline underline-offset-2 hover:text-primary-900">
                     Cancel and keep it as saved
@@ -66,7 +66,7 @@ export function ProposalCard(p: Props) {
                 ? t.undecided > 0
                   ? `${plural(t.undecided, 'change')} waiting on you.`
                   : 'You’ve decided these. Save when you’re ready.'
-                : `${plural(p.views.length, 'change')} to ${courseCode}. ${readyLine(p.views)} Times are ${timezoneName(p.timezone)}.`}
+                : `${plural(p.views.length, 'change')} to ${courseCode}. ${t.undecided === 0 ? 'You’ve decided each one; nothing is saved until you press Save.' : readyLine(p.views)} Times are ${timezoneName(p.timezone)}.`}
             </p>
           </div>
         </div>
