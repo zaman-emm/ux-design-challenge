@@ -501,6 +501,8 @@ export function restoreChange(views: ChangeView[], id: string, d: Decisions, sna
     picks: pick(d.picks, snap.picks, [id]),
     undone: pick(d.undone, snap.undone, hunkIds),
     reviewed: pick(d.reviewed, snap.reviewed, hunkIds),
+    // Everything else stands as it is now, including "Not yet" on other changes.
+    held: pick(d.held ?? {}, snap.held ?? {}, [id]),
   };
 }
 
