@@ -41,7 +41,7 @@ export function ProposalCard(p: Props) {
   const canFinish = t.edits + t.deletes + t.skipped + t.kept > 0;
   return (
     <BevelCard>
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b bg-gradient-to-b from-primary-50/70 to-transparent py-3 pr-4 pl-6">
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b py-3 pr-4 pl-6">
         <div className="flex items-center gap-3">
           <BevelMark className="h-5 w-5 text-primary-700" />
           <div>
@@ -97,19 +97,19 @@ export function ProposalCard(p: Props) {
             const source = p.all.find((v) => v.id === m.sourceId)?.title ?? 'another change';
             if (!m.whole)
               return (
-                <p key={m.hunk.hunk.id} className="font-medium text-red-700">
+                <p key={m.hunk.hunk.id} className="font-medium text-amber-800">
                   1 sentence on {m.view.title} is out of step with {source}.{' '}
                   <button
                     type="button"
                     onClick={() => !p.open.has(m.view.id) && p.onToggleOpen(m.view.id)}
-                    className="underline underline-offset-2 hover:text-red-900"
+                    className="underline underline-offset-2 hover:text-amber-950"
                   >
                     {p.open.has(m.view.id) ? 'It’s marked above' : 'Show it'}
                   </button>
                 </p>
               );
             return (
-              <p key={m.hunk.hunk.id} className="font-medium text-red-700">
+              <p key={m.hunk.hunk.id} className="font-medium text-amber-800">
                 {m.kind === 'stale'
                   ? `${m.view.title} would say “${changedPhrase(m.hunk.hunk.before, m.hunk.hunk.after, 'after')}”, but ${notMoving(p.all, p.decisions, m.sourceId, p.timezone)}.`
                   : `${m.view.title} would still say “${changedPhrase(m.hunk.hunk.before, m.hunk.hunk.after, 'before')}”, but ${source} is changing.`}{' '}
@@ -118,7 +118,7 @@ export function ProposalCard(p: Props) {
                   onClick={() =>
                     m.whole ? p.onKeepOnly(m.view.id, m.hunk.hunk.id) : p.onKeepHunk(m.hunk.hunk.id, m.kind === 'missing')
                   }
-                  className="underline underline-offset-2 hover:text-red-900"
+                  className="underline underline-offset-2 hover:text-amber-950"
                 >
                   {m.kind === 'stale' ? 'Leave that sentence as is' : m.whole ? `Approve only that sentence on ${m.view.title}` : 'Update that sentence too'}
                 </button>

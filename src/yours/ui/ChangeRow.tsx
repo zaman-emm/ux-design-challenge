@@ -182,7 +182,7 @@ function RowFlags({ view, all, decisions, timezone, sourceOn }: RowProps) {
     const off = mismatchesFor(view, decisions, sourceOn);
     if (off.length > 0)
       flags.push(
-        <Flag key="stale" tone="red">
+        <Flag key="stale" tone="amber">
           <AlertTriangle className="h-3 w-3" aria-hidden />
           {off.length === 1 ? '1 sentence out of step' : `${off.length} sentences out of step`} with{' '}
           {all.find((v) => v.id === off[0].sourceId)?.title ?? 'another change'}
@@ -503,7 +503,7 @@ function SentenceRow({
             </>
           )}
           {mismatch && (
-            <p className="mt-1 flex flex-wrap items-center gap-1.5 text-xs font-medium text-red-700">
+            <p className="mt-1 flex flex-wrap items-center gap-1.5 text-xs font-medium text-amber-800">
               <AlertTriangle className="h-3.5 w-3.5" aria-hidden />
               {mismatch.kind === 'stale'
                 ? `${staleWhy ?? 'The change this goes with isn’t happening'}, so this would be wrong.`
@@ -512,7 +512,7 @@ function SentenceRow({
                 <button
                   type="button"
                   onClick={() => onKeep(mismatch.kind === 'missing')}
-                  className="underline underline-offset-2 hover:text-red-900"
+                  className="underline underline-offset-2 hover:text-amber-950"
                 >
                   {mismatch.kind === 'stale' ? 'Leave this sentence as is' : 'Update this sentence too'}
                 </button>
@@ -603,7 +603,7 @@ function DeleteDetail({ view, decisions }: RowProps & { view: DeleteView }) {
         </ul>
       </div>
       {view.namesakes.length > 0 && (
-        <p className="flex items-start gap-1.5 text-xs text-emerald-800">
+        <p className="flex items-start gap-1.5 text-xs text-neutral-700 [&_svg]:text-primary-600">
           <ShieldCheck className="mt-px h-3.5 w-3.5 flex-shrink-0" aria-hidden />
           <span>
             <strong className="font-semibold">Your spring {view.namesakes.join(' and ')} aren’t touched.</strong> They have

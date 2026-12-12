@@ -6,7 +6,7 @@ tokens in `src/index.css`. Where a reason is my inference, it says *inferred*.
 
 ## Surfaces
 
-**Cards stay flat: one 1px border, no gradients, no decorative shapes beyond the Bevel mark.**
+**Cards stay flat: one 1px neutral border, no gradients, no tinted headers. The one decorative touch is the cut corner, the bevel the company is named for.**
 Why: depth and translucency are kept for things that float over content.
 <!-- 2026-10-26, Lumeria: "cards stay flat"; glass only on floating layers, "please keep the translucent layer consistent" -->
 
@@ -21,6 +21,9 @@ Why: color should mean something. When five colors share a card, none of them st
 <!-- 2026-10-27, Lumeria defense: "avoided red and green on purpose… Clay is saved for real attention." -->
 
 **Settled facts are plain text, not pills.** Pills are only for what needs a decision.
+
+**Every segmented control looks the same: the chosen option is white, raised and semibold; the rest are muted text.** The one exception is Approve, which fills with the primary color.
+Why: one pattern to learn. Reviewers said the pale "Use this" state didn't read as chosen.
 Why: a pill asks for attention. A fact that's already true shouldn't.
 
 **Insertions and deletions in text use the Google Docs suggestion colors, and only inside the sentence.**

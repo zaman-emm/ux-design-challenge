@@ -23,16 +23,14 @@ const CHAMFER = (n: number) => `polygon(${n}px 0, 100% 0, 100% 100%, 0 100%, 0 $
 export function BevelCard({
   children,
   className,
-  tone = 'default',
 }: {
   children: ReactNode;
   className?: string;
-  tone?: 'default' | 'done';
 }) {
   return (
     <div className={cn('bv-enter relative drop-shadow-[0_1px_2px_rgb(0_0_0/0.06)]', className)}>
       <div
-        className={cn('rounded-xl p-px', tone === 'done' ? 'bg-emerald-300' : 'bg-neutral-300')}
+        className={cn('rounded-xl p-px', 'bg-neutral-300')}
         style={{ clipPath: CHAMFER(CUT) }}
       >
         <div className="overflow-hidden rounded-[11px] bg-card" style={{ clipPath: CHAMFER(CUT - 0.6) }}>
@@ -125,12 +123,9 @@ export function DecisionControl({
 }
 
 const NOTE_TONES = {
-  sky: 'border-primary-200 bg-primary-50/70 text-primary-900 [&_svg]:text-primary-600',
   slate: 'border-neutral-200 bg-neutral-50 text-neutral-800 [&_svg]:text-neutral-500',
   amber: 'border-amber-200 bg-amber-50 text-amber-950 [&_svg]:text-amber-600',
-  violet: 'border-violet-200 bg-violet-50 text-violet-950 [&_svg]:text-violet-600',
   red: 'border-red-200 bg-red-50 text-red-950 [&_svg]:text-red-600',
-  green: 'border-emerald-200 bg-emerald-50 text-emerald-950 [&_svg]:text-emerald-600',
 };
 
 export function Note({
@@ -220,7 +215,7 @@ export function KeepToggle({
   undecided?: boolean;
 }) {
   return (
-    <div className={cn('inline-flex rounded-md border bg-white p-0.5 text-[11px] font-medium whitespace-nowrap', undecided && 'border-amber-300 ring-2 ring-amber-100')}>
+    <div className={cn('inline-flex rounded-md border bg-muted/60 p-0.5 text-[11px] font-medium whitespace-nowrap', undecided && 'border-amber-300 ring-2 ring-amber-100')}>
       {[
         { on: true, label: labels[0] },
         { on: false, label: labels[1] },
@@ -234,10 +229,8 @@ export function KeepToggle({
           className={cn(
             'bv-press rounded px-2 py-0.5 disabled:opacity-50',
             !undecided && kept === o.on
-              ? o.on
-                ? 'bg-primary-50 text-primary-800 ring-1 ring-primary-200'
-                : 'bg-neutral-100 text-neutral-900 ring-1 ring-neutral-300'
-              : 'text-neutral-600 hover:text-foreground',
+              ? 'bg-white font-semibold text-neutral-900 shadow-sm ring-1 ring-neutral-300'
+              : 'text-neutral-500 hover:text-foreground',
           )}
         >
           {o.label}
@@ -260,7 +253,7 @@ export function CopyButton({ text, label, className }: { text: string; label: st
       }}
       className={cn('bv-press inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground', className)}
     >
-      {done ? <Check className="h-3.5 w-3.5 text-emerald-600" aria-hidden /> : <Copy className="h-3.5 w-3.5" aria-hidden />}
+      {done ? <Check className="h-3.5 w-3.5 text-primary-600" aria-hidden /> : <Copy className="h-3.5 w-3.5" aria-hidden />}
       {done ? 'Copied' : label}
     </button>
   );

@@ -84,9 +84,9 @@ export function Receipt(props: Props) {
   }, [p.lastSave]);
 
   return (
-    <BevelCard tone="done">
+    <BevelCard>
       <header className="flex items-start gap-2.5 border-b py-3 pr-4 pl-6">
-          <BevelMark className="mt-0.5 h-5 w-5 flex-shrink-0 text-emerald-700" />
+          <BevelMark className="mt-0.5 h-5 w-5 flex-shrink-0 text-primary-700" />
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
             <h3 ref={heading} tabIndex={-1} className="text-sm font-semibold focus:outline-none">
@@ -97,7 +97,7 @@ export function Receipt(props: Props) {
                 </span>
               )}
               {anySaved && (
-                <span className="ml-2 rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-800 ring-1 ring-amber-200">
+                <span className="ml-2 rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-neutral-700 ring-1 ring-border">
                   Not in Canvas yet
                 </span>
               )}
@@ -152,7 +152,7 @@ export function Receipt(props: Props) {
                   <RecordBody view={v} d={dOf(v.id)} timezone={p.timezone} made={o === 'saved'} />
                 </RecordDetail>
                 {off.map((m) => (
-                  <p key={m.hunk.hunk.id} className="mt-1 flex flex-wrap items-center gap-1.5 text-xs font-medium text-red-700">
+                  <p key={m.hunk.hunk.id} className="mt-1 flex flex-wrap items-center gap-1.5 text-xs font-medium text-amber-800">
                     <AlertTriangle className="h-3.5 w-3.5" aria-hidden />
                     {m.kind === 'stale'
                       ? `This says “${changedPhrase(m.hunk.hunk.before, m.hunk.hunk.after, 'after')}”, but ${notMoving(p.views, dOf(m.sourceId), m.sourceId, p.timezone)}.`
@@ -160,7 +160,7 @@ export function Receipt(props: Props) {
                     <button
                       type="button"
                       onClick={() => (m.whole ? p.onKeepOnly(v.id, m.hunk.hunk.id) : p.onKeepHunk(m.hunk.hunk.id, m.kind === 'missing'))}
-                      className="underline underline-offset-2 hover:text-red-900"
+                      className="underline underline-offset-2 hover:text-amber-950"
                     >
                       {m.kind === 'stale' ? 'Leave just that sentence as is' : m.whole ? 'Save just that sentence' : 'Update that sentence too'}
                     </button>
@@ -237,7 +237,7 @@ function label(o: Outcome, v: ChangeView, d: Decisions): string {
 function OutcomeIcon({ outcome, view }: { outcome: Outcome; view: ChangeView }) {
   const cls = 'mt-0.5 h-4 w-4 flex-shrink-0';
   if (outcome === 'saved' && view.type === 'delete') return <Trash2 className={cn(cls, 'text-red-500')} aria-hidden />;
-  if (outcome === 'saved') return <CheckCircle2 className={cn(cls, 'text-emerald-600')} aria-hidden />;
+  if (outcome === 'saved') return <CheckCircle2 className={cn(cls, 'text-primary-600')} aria-hidden />;
   if (outcome === 'dismissed') return <CircleSlash className={cn(cls, 'text-neutral-400')} aria-hidden />;
   if (outcome === 'putBack') return <Undo2 className={cn(cls, 'text-neutral-500')} aria-hidden />;
   return <CircleSlash className={cn(cls, 'text-neutral-500')} aria-hidden />;
@@ -340,7 +340,7 @@ function RequestCheck({
     dismissed > 0 ? `${dismissed} dismissed by you` : '',
   ].filter(Boolean);
   return (
-    <p className={cn('border-b px-4 py-1.5 text-xs', partly > 0 ? 'bg-amber-50/60 text-amber-900' : 'bg-emerald-50/50 text-emerald-900')}>
+    <p className={cn('border-b px-4 py-1.5 text-xs', partly > 0 ? 'bg-amber-50/60 text-amber-900' : 'bg-muted/50 text-neutral-700')}>
       Checked against your request. You asked for {plural(asks.length, 'thing')}: {parts.join(', ')}.
     </p>
   );
