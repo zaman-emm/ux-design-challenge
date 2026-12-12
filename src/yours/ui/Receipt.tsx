@@ -194,7 +194,7 @@ export function Receipt(props: Props) {
               {o === 'putBack' && (
                 <button type="button" onClick={() => p.onSaveAgain(v.id)} className="bv-press inline-flex items-center gap-1 text-xs text-primary-700 hover:text-primary-900">
                   <RotateCcw className="h-3.5 w-3.5" aria-hidden />
-                  {v.type === 'delete' ? 'Delete it again' : 'Redo this change'}
+                  {v.type === 'delete' ? 'Mark for deletion again' : 'Redo this change'}
                 </button>
               )}
             </li>
