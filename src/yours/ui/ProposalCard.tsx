@@ -52,7 +52,7 @@ export function ProposalCard(p: Props) {
           <BevelMark className="h-5 w-5 text-primary-700" />
           <div>
             <h3 ref={heading} tabIndex={-1} className="text-sm font-semibold focus:outline-none">
-              {editing ? 'Adjusting what you saved' : p.leftover ? 'Still waiting on you' : p.title}
+              {editing ? 'Adjusting what you saved' : p.leftover ? (t.undecided === 0 ? 'Ready to save' : 'Still waiting on you') : p.title}
             </h3>
             <p className="text-xs text-muted-foreground">
               {p.revising.length > 0 ? (
@@ -65,8 +65,8 @@ export function ProposalCard(p: Props) {
                 </>
               ) : p.leftover
                 ? t.undecided > 0
-                  ? `${plural(t.undecided, 'change')} still to decide. Take your time.`
-                  : 'Everything here has an answer. Save when you’re ready.'
+                  ? `${plural(t.undecided, 'change')} waiting on you.`
+                  : 'You’ve decided these. Save when you’re ready.'
                 : `${plural(p.views.length, 'change')} to ${courseCode}. ${readyLine(p.views)} Times are ${timezoneName(p.timezone)}.`}
             </p>
           </div>

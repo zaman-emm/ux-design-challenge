@@ -42,6 +42,8 @@ export function Receipt(props: Props) {
   // A change being adjusted above still stands as saved here, until it's saved again.
   const p = { ...props, waiting: props.waiting.filter((v) => !props.revising[v.id]) };
   const dOf = (id: string) => p.revising[id] ?? p.decisions;
+  const undecidedAbove = p.waiting.filter((v) => p.decisions.choice[v.id] === undefined).length;
+  const decidedAbove = p.waiting.length - undecidedAbove;
   const done = p.views.filter((v) => p.outcomes[v.id]);
   const time = p.savedAt.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
   const courseCode = p.course.split(':')[0];
@@ -95,7 +97,8 @@ export function Receipt(props: Props) {
                   : done.every((v) => p.outcomes[v.id] === 'rejected')
                     ? `You turned these down, so ${courseCode} stays as it was.`
                     : `Nothing was changed. ${courseCode} stays as it was.`}
-              {p.waiting.length > 0 && ` ${plural(p.waiting.length, 'change')} still waiting on you above.`}
+              {undecidedAbove > 0 && ` ${plural(undecidedAbove, 'change')} still waiting on you above.`}
+              {decidedAbove > 0 && ` ${plural(decidedAbove, 'change')} decided above but not saved yet.`}
             </p>
           </div>
       </header>
