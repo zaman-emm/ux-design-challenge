@@ -383,10 +383,11 @@ function Interpretation({
           const step = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
           if (!step) return;
           e.preventDefault();
-          const i = confirmed ? options.findIndex((o) => o.value === picked) : -1;
-          const next = (i + step + options.length) % options.length;
-          onPick(note.field, options[next].value);
-          e.currentTarget.querySelectorAll<HTMLButtonElement>('[role="radio"]')[next]?.focus();
+          // Like the Approve / Not yet / Reject control: arrows only move focus. Confirming a
+          // date can approve the change, so it takes a deliberate Space, Enter or click.
+          const buttons = Array.from(e.currentTarget.querySelectorAll<HTMLButtonElement>('[role="radio"]'));
+          const at = buttons.indexOf(document.activeElement as HTMLButtonElement);
+          buttons[Math.min(Math.max(at + step, 0), buttons.length - 1)]?.focus();
         }}
       >
         {options.map((o) => (
