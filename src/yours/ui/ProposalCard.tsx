@@ -1,5 +1,4 @@
 import { Trash2 } from 'lucide-react';
-import { useEffect, useRef } from 'react';
 import { cn } from '@/lib/cn';
 import { plural, timezoneName } from '../model/format';
 import { type ChangeView, type Choice, type Decisions, type Tally, listJoin, mismatchesFor, needsALook, notMoving, professorNote, saveLabel, tally } from '../model/review';
@@ -31,11 +30,6 @@ interface Props {
 }
 
 export function ProposalCard(p: Props) {
-  const heading = useRef<HTMLHeadingElement>(null);
-  // After a save, what's left to decide comes first, so put focus there.
-  useEffect(() => {
-    if (p.leftover) heading.current?.focus();
-  }, [p.leftover]);
   const t = tally(p.views, p.decisions);
   const editing = p.revising.length > 0 && p.revising.length === p.views.length;
   const courseCode = p.course.split(':')[0];
@@ -51,7 +45,7 @@ export function ProposalCard(p: Props) {
         <div className="flex items-center gap-3">
           <BevelMark className="h-5 w-5 text-primary-700" />
           <div>
-            <h3 ref={heading} tabIndex={-1} className="text-sm font-semibold focus:outline-none">
+            <h3 className="text-sm font-semibold">
               {editing ? 'Adjusting what you saved' : p.leftover ? (t.undecided === 0 ? 'Ready to save' : 'Still waiting on you') : p.title}
             </h3>
             <p className="text-xs text-muted-foreground">

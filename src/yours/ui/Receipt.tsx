@@ -32,6 +32,7 @@ interface Props {
   revising: Record<string, Decisions>;
   updatedAt: Date | null;
   history: HistoryEntry[];
+  lastSave: Date | null;
   onKeepHunk: (hunkId: string, kept: boolean) => void;
   /** Make just this one sentence of a change that isn't going ahead. */
   onKeepOnly: (changeId: string, hunkId: string) => void;
@@ -73,10 +74,10 @@ export function Receipt(props: Props) {
   ].join('\n');
   const anySaved = done.some((v) => p.outcomes[v.id] === 'saved');
   const heading = useRef<HTMLHeadingElement>(null);
-  const nothingWaiting = p.waiting.length === 0;
+  // Each save brings the receipt into view and focus, so the person sees it worked.
   useEffect(() => {
-    if (nothingWaiting) heading.current?.focus();
-  }, [p.savedAt, nothingWaiting]);
+    if (p.lastSave) heading.current?.focus();
+  }, [p.lastSave]);
 
   return (
     <BevelCard tone="done">

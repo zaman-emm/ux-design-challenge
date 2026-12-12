@@ -19,6 +19,8 @@ export function YourReview() {
   const [updatedAt, setUpdatedAt] = useState<Date | null>(null);
   /** Every save and change of mind, with its time: the history a lead or accreditor asks for. */
   const [history, setHistory] = useState<HistoryEntry[]>([]);
+  /** When the person last pressed Save: the receipt comes into view to confirm it. */
+  const [lastSave, setLastSave] = useState<Date | null>(null);
   const titleOf = (id: string) => views.find((v) => v.id === id)?.title ?? 'a change';
   const log = (text: string) => {
     const at = new Date();
@@ -121,6 +123,7 @@ export function YourReview() {
         .filter(Boolean)
         .join(' ') || 'Saved.',
     );
+    setLastSave(new Date());
     setRevising({});
     setOpen(new Set());
   };
@@ -230,6 +233,7 @@ export function YourReview() {
             }}
             updatedAt={updatedAt}
             history={history}
+            lastSave={lastSave}
             onBringBack={bringBack}
             onKeepHunk={keepHunk}
             onKeepOnly={keepOnly}
