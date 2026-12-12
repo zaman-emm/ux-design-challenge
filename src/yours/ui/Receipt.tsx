@@ -97,8 +97,8 @@ export function Receipt(props: Props) {
                 </span>
               )}
               {anySaved && (
-                <span className="ml-2 rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-neutral-700 ring-1 ring-border">
-                  Not in Canvas yet
+                <span className="ml-2 text-xs font-normal text-neutral-600">
+                  · Not in Canvas yet
                 </span>
               )}
             </h3>

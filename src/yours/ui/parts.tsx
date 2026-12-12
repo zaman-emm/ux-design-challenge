@@ -158,10 +158,10 @@ export function Flag({ tone, children }: { tone: keyof typeof NOTE_TONES; childr
     <span
       className={cn(
         'inline-flex items-center gap-1 text-xs',
-        // Settled facts are plain text; only what needs you, or can't be undone, gets a pill.
-        tone === 'slate'
-          ? 'text-neutral-600 [&_svg]:text-neutral-500'
-          : cn('rounded-full border px-2 py-0.5 font-medium', NOTE_TONES[tone]),
+        // Facts are plain text; only what needs a decision from you gets a pill.
+        tone === 'slate' && 'text-neutral-600 [&_svg]:text-neutral-500',
+        tone === 'red' && 'font-medium text-red-700 [&_svg]:text-red-600',
+        tone === 'amber' && cn('rounded-full border px-2 py-0.5 font-medium', NOTE_TONES.amber),
       )}
     >
       {children}
