@@ -427,17 +427,17 @@ export function professorNote(views: ChangeView[], d: Decisions, course: string,
         const f = v.change.fieldChanges.find((c) => c.field === i.field);
         const read = (x: unknown) => describeSetting(i.field, f?.from, x, timezone).after;
         const options = [read(f?.to), ...i.alternatives.map((a) => read(a.value))];
-        questions.push(`For ${v.title}, "${i.quote}": did you mean ${options.join(' or ')}? I've gone with ${options[0]} for now.`);
+        questions.push(`For ${v.title}, "${i.quote}": did you mean ${options.join(' or ')}? I'll hold it until you confirm.`);
       }
     } else if (v.type === 'page') {
       const kept = keptHunks(v, d);
       if (kept.length === 0) continue;
       paras.push(`On the ${v.title} page:${quoteHunks(kept)}`);
       const added = kept.filter((h) => h.provenance.kind === 'unasked' && !d.reviewed[h.hunk.id]);
-      for (const h of added) questions.push(`Should "${h.hunk.after}" go on ${v.title}? It wasn't in your request.`);
+      for (const h of added) questions.push(`Bevel also added "${h.hunk.after}" to ${v.title}. You didn't mention it: should it stay?`);
       for (const h of v.hunks)
         if (h.provenance.kind === 'unasked' && d.undone[h.hunk.id] && !h.hunk.before)
-          questions.push(`I'd suggested adding "${h.hunk.after}" to ${v.title}, but left it out. Do you want something like it there?`);
+          questions.push(`Bevel suggested adding "${h.hunk.after}" to ${v.title}. I've left it out for now: do you want something like it there?`);
     } else {
       const kinds = v.change.items.map((i) => ITEM_NOUNS[i.type].replace(/^an? /, ''));
       paras.push(`The old "${v.title}" module would be deleted, with its ${listJoin(kinds)}.${v.namesakes.length ? ` The spring ${listJoin(v.namesakes)} aren't touched.` : ''}`);

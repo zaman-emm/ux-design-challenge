@@ -284,7 +284,7 @@ function SettingsDetail({ view, all, decisions, timezone, onKeepHunk, onPick, so
                 {!rejected && (
                   <td className="px-3 py-1.5 text-right">
                     {own ? (
-                      <span className="text-xs text-muted-foreground">Pick below</span>
+                      !(s.field in (decisions.picks[view.id] ?? {})) && <span className="text-xs text-amber-800">Pick a date below</span>
                     ) : (
                       <KeepToggle kept={!left} onChange={(k) => onPick(s.field, k ? fieldTo(s.field) : fieldFrom(s.field))} />
                     )}
