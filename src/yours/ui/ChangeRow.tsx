@@ -327,7 +327,7 @@ function SettingsDetail({ view, all, decisions, timezone, onKeepHunk, onPick, so
         </tbody>
       </table>
 
-      {view.interpretation && <Interpretation view={view} decisions={decisions} timezone={timezone} onPick={onPick} />}
+      {view.interpretation && <Interpretation view={view} all={all} decisions={decisions} timezone={timezone} onPick={onPick} />}
 
       {!rejected && settingLeft(view, decisions, 'submission_types') && keptHunks(view, decisions).length > 0 && (
         <Note tone="amber" Icon={AlertTriangle} label="The instructions no longer match.">
@@ -364,11 +364,13 @@ function SettingsDetail({ view, all, decisions, timezone, onKeepHunk, onPick, so
 
 function Interpretation({
   view,
+  all,
   decisions,
   timezone,
   onPick,
 }: {
   view: SettingsView;
+  all: ChangeView[];
   decisions: Decisions;
   timezone: string;
   onPick: (field: string, value: unknown) => void;
@@ -381,6 +383,12 @@ function Interpretation({
   const armed = !!decisions.armed[view.id];
   const picked = (decisions.picks[view.id]?.[note.field] as string | undefined) ?? agentValue;
   const options = [{ value: agentValue, why: note.why, mine: true }, ...note.alternatives.map((a) => ({ ...a, mine: false }))];
+  // My guess leans on Lab Report 1's new date. If that date isn't moving, say so.
+  const base = all.find((v) => v.id === note.dependsOn);
+  const baseStays =
+    base?.type === 'settings' && (decisions.choice[base.id] !== 'approve' || settingLeft(base, decisions, 'due_at'))
+      ? effectiveSettings(base, decisions, timezone).find((s) => s.field === 'due_at')?.before
+      : undefined;
   return (
     <Note
       tone={confirmed ? 'slate' : 'amber'}
@@ -398,6 +406,11 @@ function Interpretation({
           ? 'You can still change it:'
           : `I went with ${formatDayLong(agentValue, timezone)}, ${note.why}. ${armed ? 'Pick the one the professor meant and I’ll approve this:' : 'Pick the one the professor meant:'}`}
       </p>
+      {baseStays && (
+        <p className="mt-1 font-medium">
+          {base!.title}’s due date isn’t moving for now (it stays {baseStays}), so the earlier Wednesday may fit better.
+        </p>
+      )}
       <div
         className="mt-2 flex flex-wrap gap-2"
         role="radiogroup"

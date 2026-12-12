@@ -100,6 +100,8 @@ export interface Interpretation {
   /** Other reasonable readings, as raw values for the field. */
   alternatives: { value: string; why: string }[];
   why: string;
+  /** The change the guess leans on: if that one doesn't go ahead, the reasoning changes. */
+  dependsOn?: string;
 }
 
 export function interpretations(turn: AgentTurn): Interpretation[] {
@@ -109,12 +111,14 @@ export function interpretations(turn: AgentTurn): Interpretation[] {
     const due = change.fieldChanges.find((f) => f.field === 'due_at');
     if (typeof due?.to !== 'string' || !/that wednesday/i.test(turn.request)) continue;
     const weekBefore = new Date(new Date(due.to).getTime() - 7 * 86_400_000).toISOString();
+    const assignment = turn.changes.find((c) => c.kind === 'update_assignment');
     out.push({
       changeId: change.id,
       field: 'due_at',
       quote: 'due that Wednesday',
       why: 'the Wednesday before Lab Report 1’s new due date',
       alternatives: [{ value: weekBefore, why: 'the Wednesday of Lab Report 1’s original due week' }],
+      dependsOn: assignment?.id,
     });
   }
   return out;
