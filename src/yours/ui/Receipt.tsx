@@ -56,7 +56,7 @@ export function Receipt(props: Props) {
   };
   const record = [
     `${p.course}`,
-    `Changes made with Bevel, first saved ${stamp(p.savedAt)}. Not yet sent to Canvas. Due dates are in ${timezoneName(p.timezone)}.`,
+    `Changes made with Bevel, first saved ${stamp(p.savedAt)}${p.updatedAt ? `, last updated ${stamp(p.updatedAt)}` : ''}. Not yet sent to Canvas. Due dates are in ${timezoneName(p.timezone)}.`,
     ...done.map((v) => {
       const o = p.outcomes[v.id];
       const head = `\n[${label(o, v, dOf(v.id))}]${o === 'saved' ? '' : ' Bevel suggested, not made:'} ${beforeAfterText(v, dOf(v.id), p.timezone, o === 'saved')}`;
