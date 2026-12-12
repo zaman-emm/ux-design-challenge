@@ -92,12 +92,12 @@ export function Receipt(props: Props) {
             <h3 ref={heading} tabIndex={-1} className="text-sm font-semibold focus:outline-none">
               {anySaved ? `Saved in Bevel at ${time}` : `No changes made · ${time}`}
               {p.updatedAt && (
-                <span className="ml-1.5 font-normal text-neutral-600">
+                <span className="ml-0.5 font-normal text-neutral-600">
                   {' '}· updated {p.updatedAt.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}
                 </span>
               )}
               {anySaved && (
-                <span className="ml-2 text-xs font-normal text-neutral-600">
+                <span className="ml-0.5 text-xs font-normal text-neutral-600">
                   {' '}· Not in Canvas yet
                 </span>
               )}
