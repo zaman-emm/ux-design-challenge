@@ -105,7 +105,7 @@ export function DecisionControl({
               !on && 'text-neutral-600 hover:text-foreground',
               !on && o.id === 'approve' && waiting > 0 && 'bg-primary-50 text-primary-800 ring-1 ring-primary-200',
               on && o.id === 'approve' && (danger ? 'bg-red-600 text-white shadow-sm' : 'bg-primary-700 text-white shadow-sm'),
-              on && o.id === undefined && 'bg-white text-neutral-800 shadow-sm',
+              on && o.id === undefined && 'bg-white text-neutral-900 shadow-sm ring-1 ring-neutral-300',
               on && o.id === 'reject' && 'bg-white text-neutral-900 shadow-sm ring-1 ring-neutral-300',
             )}
           >
@@ -114,7 +114,9 @@ export function DecisionControl({
             ) : (
               <o.Icon className="h-3.5 w-3.5" aria-hidden />
             )}
-            {o.id === 'approve' && waiting > 0 && !on ? `${o.label} after ${waiting} ${waiting === 1 ? 'check' : 'checks'}` : o.label}
+            {/* Same label while waiting on checks, so the control never changes width. */}
+            {o.label}
+            {o.id === 'approve' && waiting > 0 && !on && <span className="sr-only">{` after ${waiting} ${waiting === 1 ? 'check' : 'checks'}`}</span>}
           </button>
         );
       })}

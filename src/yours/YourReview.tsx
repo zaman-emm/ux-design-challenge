@@ -60,8 +60,6 @@ export function YourReview() {
       armed: { ...d.armed, [id]: false },
       held: { ...d.held, [id]: c === undefined },
     }));
-    // Marking a module for deletion shows what goes with it.
-    if (c === 'approve' && view?.type === 'delete') setOpen((s) => new Set(s).add(id));
   };
   const keepHunk = (hunkId: string, kept: boolean) =>
     setDecisions((d) =>

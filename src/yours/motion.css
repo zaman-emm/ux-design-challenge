@@ -2,7 +2,6 @@
  * Motion for the review, kept small and purposeful:
  * - press feedback on anything you click (scale 0.97, 160ms)
  * - details and new cards ease in from just above/below (200–240ms, strong ease-out)
- * - the rows of a fresh proposal arrive with a short stagger, once
  * Transitions, not keyframes, so a quick double-click retargets instead of restarting.
  */
 :root {
