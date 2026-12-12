@@ -61,6 +61,20 @@ export function Receipt(props: Props) {
     }
     return o === 'saved';
   };
+  // A saved date that was my guess leans on another change's new date. If that date isn't
+  // moving any more, the reason for the guess is gone: say so.
+  const guessLeans = (v: ChangeView): string | undefined => {
+    if (v.type !== 'settings' || !v.interpretation) return undefined;
+    const i = v.interpretation;
+    const base = i.dependsOn;
+    if (!base) return undefined;
+    const d = dOf(v.id);
+    const picked = d.picks[v.id]?.[i.field];
+    const agent = v.change.fieldChanges.find((f) => f.field === i.field)?.to;
+    if (picked !== undefined && picked !== agent) return undefined;
+    if (sourceOn(base) !== false) return undefined;
+    return `I picked this due date as ${i.why}, but ${titleOf(base)}’s date isn’t moving now.`;
+  };
   const record = [
     `${p.course}`,
     `Changes made with Bevel, first saved ${stamp(p.savedAt)}${p.updatedAt ? `, last updated ${stamp(p.updatedAt)}` : ''}. Not yet sent to Canvas. Due dates are in ${timezoneName(p.timezone)}.`,
@@ -152,6 +166,17 @@ export function Receipt(props: Props) {
                       {l.label} stays {l.before}. You left it as is; I’d suggested {l.suggested}.
                     </p>
                   ))}
+                {o === 'saved' && v.type === 'settings' && guessLeans(v) && (
+                  <p className="mt-1 flex flex-wrap items-center gap-1.5 text-xs font-medium text-amber-800">
+                    <AlertTriangle className="h-3.5 w-3.5" aria-hidden />
+                    {guessLeans(v)}
+                    {!p.revising[v.id] && (
+                      <button type="button" onClick={() => p.onRevise(v.id)} className="underline underline-offset-2 hover:text-amber-950">
+                        Pick the date again
+                      </button>
+                    )}
+                  </p>
+                )}
                 <RecordDetail
                   what={v.type === 'delete' ? 'what’s deleted' : 'before and after'}
                   label={o === 'saved' ? undefined : 'Bevel suggested, not made'}
