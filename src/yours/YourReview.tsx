@@ -85,6 +85,20 @@ export function YourReview() {
     });
     setOutcomes((o) => (o[changeId] ? { ...o, [changeId]: 'saved' } : o));
   };
+  // Fixes made from the receipt change saved work, so they go in the history; a page left
+  // with nothing changed is recorded as left as is.
+  const fixSaved = (hunkId: string, kept: boolean) => {
+    const view = views.find((v) => v.type !== 'delete' && v.hunks.some((h) => h.hunk.id === hunkId));
+    if (!view) return;
+    const next = settle(views, { ...decisions, undone: { ...decisions.undone, [hunkId]: !kept }, reviewed: { ...decisions.reviewed, [hunkId]: true } });
+    setDecisions(next);
+    if (outcomes[view.id] === 'saved' && leavesNothing(view, next)) setOutcomes((o) => ({ ...o, [view.id]: 'rejected' }));
+    log(kept ? `Updated a sentence on ${view.title} to match.` : `Left a sentence on ${view.title} as it was.`);
+  };
+  const saveOnly = (changeId: string, hunkId: string) => {
+    keepOnly(changeId, hunkId);
+    log(`Saved one sentence on ${titleOf(changeId)} so it matches.`);
+  };
   const toggleOpen = (id: string) =>
     setOpen((s) => {
       const next = new Set(s);
@@ -244,8 +258,8 @@ export function YourReview() {
             history={history}
             lastSave={lastSave}
             onBringBack={bringBack}
-            onKeepHunk={keepHunk}
-            onKeepOnly={keepOnly}
+            onKeepHunk={fixSaved}
+            onKeepOnly={saveOnly}
           />
         )}
       </div>
