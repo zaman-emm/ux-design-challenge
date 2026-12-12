@@ -155,7 +155,8 @@ export function ChangeRow(props: RowProps) {
 }
 
 /** Flags under the summary: why this one wants a look, before anything is opened. */
-function RowFlags({ view, all, decisions, timezone, sourceOn, revising, onCancelRevising }: RowProps) {
+function RowFlags({ view, all, decisions, timezone, sourceOn, revising, onCancelRevising, open, onToggleOpen }: RowProps) {
+  const go = open ? undefined : onToggleOpen;
   const flags: ReactNode[] = [];
   const undecided = decisions.choice[view.id] === undefined;
   if (view.type === 'settings' && view.interpretation) {
@@ -167,7 +168,7 @@ function RowFlags({ view, all, decisions, timezone, sourceOn, revising, onCancel
           Due date confirmed: {formatDue(picked, timezone)}
         </Flag>
       ) : (
-        <Flag key="guess" tone="amber">
+        <Flag key="guess" tone="amber" onClick={go}>
           <CalendarClock className="h-3 w-3" aria-hidden />
           Check the due date: I had to guess
         </Flag>
@@ -186,7 +187,7 @@ function RowFlags({ view, all, decisions, timezone, sourceOn, revising, onCancel
             {added === 1 ? 'Using 1 sentence I added' : `Using ${added} sentences I added`}
           </Flag>
         ) : (
-          <Flag key="added" tone="amber">
+          <Flag key="added" tone="amber" onClick={go}>
             <Sparkles className="h-3 w-3" aria-hidden />
             {added === 1 ? 'Check 1 sentence I added' : `Check ${added} sentences I added`}
           </Flag>
@@ -195,7 +196,7 @@ function RowFlags({ view, all, decisions, timezone, sourceOn, revising, onCancel
     const off = mismatchesFor(view, decisions, sourceOn);
     if (off.length > 0)
       flags.push(
-        <Flag key="stale" tone="amber">
+        <Flag key="stale" tone="amber" onClick={go}>
           <AlertTriangle className="h-3 w-3" aria-hidden />
           {off.length === 1 ? '1 sentence out of step' : `${off.length} sentences out of step`} with{' '}
           {all.find((v) => v.id === off[0].sourceId)?.title ?? 'another change'}

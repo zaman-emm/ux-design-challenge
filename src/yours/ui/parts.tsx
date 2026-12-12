@@ -158,10 +158,15 @@ export function Note({
 }
 
 /** A small rounded flag in a collapsed row. */
-export function Flag({ tone, children }: { tone: keyof typeof NOTE_TONES; children: ReactNode }) {
+export function Flag({ tone, children, onClick }: { tone: keyof typeof NOTE_TONES; children: ReactNode; onClick?: () => void }) {
+  // A flag that asks something opens the row where it's answered.
+  const Tag = onClick ? 'button' : 'span';
   return (
-    <span
+    <Tag
+      type={onClick ? 'button' : undefined}
+      onClick={onClick}
       className={cn(
+        onClick && 'bv-press cursor-pointer hover:border-amber-400',
         'inline-flex items-center gap-1 text-xs',
         // Facts are plain text; only what needs a decision from you gets a pill.
         tone === 'slate' && 'text-neutral-600 [&_svg]:text-neutral-500',
@@ -170,7 +175,7 @@ export function Flag({ tone, children }: { tone: keyof typeof NOTE_TONES; childr
       )}
     >
       {children}
-    </span>
+    </Tag>
   );
 }
 
