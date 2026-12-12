@@ -187,7 +187,7 @@ function Piece({ piece }: { piece: InlinePiece }) {
   if (piece.type === 'same') return <span>{piece.text}</span>;
   if (piece.type === 'removed')
     return (
-      <del className="text-primary-800/75 decoration-primary-700 decoration-[1.5px]">
+      <del className="mr-[3px] text-primary-900/70 decoration-primary-800 decoration-2">
         <span className="sr-only">Removed: </span>
         {piece.text}
       </del>

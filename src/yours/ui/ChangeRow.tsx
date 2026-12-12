@@ -291,6 +291,8 @@ function SettingsDetail({ view, all, decisions, timezone, onKeepHunk, onPick, so
             const left = settingLeft(view, decisions, s.field);
             const asked = proposed.find((p) => p.field === s.field);
             const own = view.interpretation?.field === s.field;
+            // A guess isn't a fact yet: show it muted, marked as a guess, until a date is picked.
+            const guess = own && !(s.field in (decisions.picks[view.id] ?? {}));
             return (
               <tr key={s.field} className="border-t">
                 <th scope="row" className="px-3 py-2 text-left font-normal text-muted-foreground">{s.label}</th>
@@ -303,6 +305,8 @@ function SettingsDetail({ view, all, decisions, timezone, onKeepHunk, onPick, so
                         I suggested <s className="decoration-neutral-400">{asked?.after}</s>
                       </span>
                     </>
+                  ) : guess ? (
+                    <span className="font-normal text-neutral-600 italic">{s.after}?</span>
                   ) : (
                     s.after
                   )}
@@ -311,7 +315,7 @@ function SettingsDetail({ view, all, decisions, timezone, onKeepHunk, onPick, so
                 {!rejected && (
                   <td className="px-3 py-1.5 text-right">
                     {own ? (
-                      !(s.field in (decisions.picks[view.id] ?? {})) && <span className="text-xs text-amber-800">Pick a date below</span>
+                      guess && <span className="text-xs text-amber-800">Pick a date below</span>
                     ) : (
                       <KeepToggle kept={!left} onChange={(k) => onPick(s.field, k ? fieldTo(s.field) : fieldFrom(s.field))} />
                     )}
