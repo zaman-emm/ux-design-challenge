@@ -1,0 +1,347 @@
+/*
+ * Motion for the review, kept small and purposeful:
+ * - press feedback on anything you click (scale 0.97, 160ms)
+ * - details open by growing their height and close a little faster (300ms / 220ms)
+ * - the chosen option's chip slides to the new choice (200ms)
+ * - a mark or flag that changes settles in from 90% (160ms)
+ * - new cards ease in from just below (240ms)
+ * All strong ease-out, all transitions, so a quick second click retargets instead of restarting.
+ */
+/* Anything you can click shows the hand. Tailwind's reset gives buttons the arrow. */
+.bv-review :is(button, [role='button'], [role='radio'], a[href], summary):not(:disabled, [aria-disabled='true']) {
+  cursor: pointer;
+}
+
+:root {
+  --bv-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.bv-press {
+  transition:
+    transform 160ms var(--bv-ease-out),
+    background-color 150ms ease,
+    color 150ms ease,
+    box-shadow 150ms ease;
+}
+.bv-press:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.bv-reveal {
+  transition:
+    opacity 200ms var(--bv-ease-out),
+    transform 200ms var(--bv-ease-out);
+  @starting-style {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+.bv-enter {
+  transition:
+    opacity 240ms var(--bv-ease-out),
+    transform 240ms var(--bv-ease-out);
+  @starting-style {
+    opacity: 0;
+    transform: translateY(6px) scale(0.99);
+  }
+}
+
+.bv-chevron {
+  transition: transform 200ms var(--bv-ease-out);
+}
+
+/* Details open and close by their measured height, so the rows below glide instead of
+   jumping and the content fills the space as it grows. Height uses the iOS sheet curve: it
+   moves at once but keeps travelling smoothly, where a sharp ease-out would cover most of a tall
+   panel in the first frames and read as a snap. The content fades and drops 6px into place with
+   the space. Closing is quicker: the person is done with it. */
+:root {
+  --bv-ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+}
+.bv-collapse {
+  overflow: hidden;
+  opacity: 0;
+  transition:
+    height 220ms var(--bv-ease-drawer),
+    opacity 220ms var(--bv-ease-drawer);
+}
+.bv-collapse[data-open] {
+  opacity: 1;
+  transition:
+    height 300ms var(--bv-ease-drawer),
+    opacity 200ms var(--bv-ease-out);
+}
+.bv-collapse[data-open]:not([data-settled]) {
+  @starting-style {
+    opacity: 0;
+  }
+}
+/* A tall block folding away, like the whole card, moves a lot of content up at once. A softer
+   ease-out over 300ms keeps what rises under it from racing up in a few frames. */
+.bv-collapse[data-long]:not([data-open]) {
+  transition:
+    height 300ms cubic-bezier(0.25, 0.46, 0.45, 0.94),
+    opacity 220ms var(--bv-ease-drawer);
+}
+/* Once open, focus rings and tooltips inside may reach past the edge again. */
+.bv-collapse[data-settled] {
+  overflow: visible;
+}
+.bv-collapse-inner {
+  display: flow-root; /* margins count in the measured height */
+}
+.bv-collapse > .bv-collapse-inner > div {
+  transform: translateY(-6px);
+  transition: transform 220ms var(--bv-ease-drawer);
+}
+.bv-collapse[data-open] > .bv-collapse-inner > div {
+  transform: none;
+  transition: transform 300ms var(--bv-ease-drawer);
+}
+.bv-collapse[data-open]:not([data-settled]) > .bv-collapse-inner > div {
+  @starting-style {
+    transform: translateY(-6px);
+  }
+}
+
+/* The chosen option's chip slides to the new choice and takes its color on the way,
+   so the eye follows one object instead of seeing one chip vanish and another appear. */
+.bv-seg {
+  position: relative;
+}
+.bv-thumb {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 0;
+  border-radius: 4px;
+  pointer-events: none;
+  opacity: 0;
+  transform: scale(0.96);
+  transition:
+    translate 200ms var(--bv-ease-out),
+    width 200ms var(--bv-ease-out),
+    transform 160ms var(--bv-ease-out),
+    background-color 160ms ease,
+    box-shadow 160ms ease,
+    opacity 150ms var(--bv-ease-out);
+}
+/* A hovered option's fill fades in and out on the same ease-out as the chip. */
+.bv-seg > :is(button, [role='radio']) {
+  transition:
+    transform 160ms var(--bv-ease-out),
+    background-color 150ms var(--bv-ease-out),
+    color 150ms var(--bv-ease-out);
+}
+.bv-thumb[data-shown] {
+  opacity: 1;
+  transform: none;
+}
+/* Appearing from no choice: it fades in where it lands instead of sliding from the last one. */
+.bv-thumb[data-instant] {
+  transition:
+    transform 160ms var(--bv-ease-out),
+    opacity 150ms var(--bv-ease-out);
+}
+.bv-thumb[data-tone='approve'] {
+  background: var(--color-primary-700);
+  box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+}
+.bv-seg:has(> [aria-checked='true']:hover) > .bv-thumb[data-tone='approve'] {
+  background: var(--color-primary-800);
+}
+.bv-thumb[data-tone='delete'] {
+  background: var(--color-red-600);
+  box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+}
+.bv-seg:has(> [aria-checked='true']:hover) > .bv-thumb[data-tone='delete'] {
+  background: var(--color-red-700);
+}
+.bv-thumb[data-tone='hold'] {
+  background: white;
+  box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 0 0 1px var(--color-neutral-300);
+}
+.bv-thumb[data-tone='reject'] {
+  background: var(--color-red-50);
+  box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 0 0 1px var(--color-red-200);
+}
+.bv-thumb[data-tone='waiting'],
+.bv-thumb[data-tone='keep'] {
+  background: var(--color-primary-50);
+  box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 0 0 1px var(--color-primary-200);
+}
+
+/* A flag that goes away fades out quickly rather than blinking off. */
+[data-leaving] > * {
+  opacity: 0 !important;
+  transform: scale(0.96);
+  pointer-events: none;
+  transition:
+    opacity 120ms var(--bv-ease-out),
+    transform 120ms var(--bv-ease-out);
+}
+
+/* A progress mark or a flag that changes settles in from just smaller, so the change reads
+   as the same thing updating, without anything moving. */
+.bv-pop {
+  transition:
+    opacity 160ms var(--bv-ease-out),
+    transform 160ms var(--bv-ease-out);
+  @starting-style {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+}
+.bv-press.bv-pop {
+  transition:
+    transform 160ms var(--bv-ease-out),
+    opacity 160ms var(--bv-ease-out),
+    background-color 150ms ease,
+    color 150ms ease,
+    box-shadow 150ms ease;
+}
+
+/* One focus ring for everything in the review, so keyboard users see the same mark everywhere. */
+.bv-card :focus-visible {
+  outline: 2px solid var(--color-primary-500);
+  outline-offset: 2px;
+}
+
+/* Less motion means no movement, but fades still help explain what changed. */
+/* Bevel's pick catches the light once when it shows up, and again under the pointer: one glint
+   that says this is Bevel's answer, without anything moving while you read. */
+.bv-shine {
+  background: linear-gradient(110deg, var(--color-primary-700) 40%, var(--color-primary-300) 50%, var(--color-primary-700) 60%);
+  background-size: 250% 100%;
+  background-position: 0 0;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: bv-shine 1100ms var(--bv-ease-out) 300ms both;
+}
+@media (hover: hover) and (pointer: fine) {
+  li:hover .bv-shine, :is([role='radio'], td):hover .bv-shine {
+    animation: bv-shine-again 1100ms var(--bv-ease-out) both;
+  }
+}
+@keyframes bv-shine {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+@keyframes bv-shine-again {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bv-shine,
+  li:hover .bv-shine, :is([role='radio'], td):hover .bv-shine {
+    animation: none;
+  }
+  .bv-press:active:not(:disabled) {
+    transform: none;
+  }
+  .bv-reveal,
+  .bv-enter {
+    transform: none;
+    @starting-style {
+      transform: none;
+    }
+  }
+  .bv-chevron {
+    transition: none;
+  }
+  /* The chip jumps to the new choice and only its color and opacity change. */
+  .bv-thumb {
+    transform: none;
+    transition:
+      background-color 160ms ease,
+      box-shadow 160ms ease,
+      opacity 150ms ease;
+  }
+  /* Heights snap; the fade stays, so it's still clear what appeared. */
+  .bv-collapse,
+  .bv-collapse[data-open],
+  .bv-collapse[data-long]:not([data-open]) {
+    transition: opacity 150ms ease;
+  }
+  .bv-collapse > .bv-collapse-inner > div,
+  .bv-collapse[data-open] > .bv-collapse-inner > div {
+    transform: none;
+    transition: none;
+  }
+  .bv-thumb {
+    transform: none;
+    transition:
+      background-color 160ms ease,
+      box-shadow 160ms ease,
+      opacity 150ms ease;
+  }
+  .bv-pop {
+    @starting-style {
+      transform: none;
+    }
+  }
+  [data-leaving] > * {
+    transform: none;
+  }
+}
+
+/* Tooltip for the progress marks: waits a beat so a passing cursor doesn't flash it, then
+   appears fast from just above where it settles. 8px radius, the control level. */
+.bv-tip {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 50%;
+  z-index: 10;
+  pointer-events: none;
+  white-space: nowrap;
+  border-radius: 8px;
+  background: var(--color-neutral-900);
+  color: white;
+  padding: 4px 8px;
+  font-size: 12px;
+  line-height: 16px;
+  opacity: 0;
+  transform: translate(-50%, -2px) scale(0.97);
+  transform-origin: top center;
+  transition:
+    opacity 125ms var(--bv-ease-out),
+    transform 125ms var(--bv-ease-out);
+}
+@media (hover: hover) and (pointer: fine) {
+  .group:hover > .bv-tip {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+    transition-delay: 300ms;
+  }
+}
+/* Once one tooltip has shown, the next appears with no wait and no animation. */
+@media (hover: hover) and (pointer: fine) {
+  [data-warm] .group:hover > .bv-tip {
+    transition-delay: 0ms;
+    transition-duration: 0ms;
+  }
+}
+.group:focus-visible > .bv-tip {
+  opacity: 1;
+  transform: translate(-50%, 0) scale(1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .bv-tip {
+    transform: translate(-50%, 0);
+  }
+  .group:hover > .bv-tip,
+  .group:focus-visible > .bv-tip {
+    transform: translate(-50%, 0);
+  }
+}
